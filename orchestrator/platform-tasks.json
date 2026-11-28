@@ -1,0 +1,7 @@
+[
+  {"id":"P01","title":"Auth and session (Supabase Auth, JWT verification, MFA step-up, logout revoke)","gate":"G1","owner":"backend-agent","dependencies":[],"status":"specified","spec":"security/02-auth.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null},
+  {"id":"P02","title":"Schema baseline, data-ownership matrix (ADR-0004), RLS test harness","gate":"G1","owner":"backend-agent","dependencies":[],"status":"specified","spec":"architecture/02-data.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null},
+  {"id":"P03","title":"Offline sync journal and conflict resolution","gate":"G1","owner":"mobile-agent","dependencies":["P02"],"status":"specified","spec":"architecture/06-sync.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null},
+  {"id":"P04","title":"Exercise catalog seed and content pipeline (licensed content required)","gate":"G1","owner":"content-agent","dependencies":["P02"],"status":"blocked","spec":"operations/08-content.md","evidence":[],"blockers":["Licensed exercise videos and trainer review not available; sandbox catalog without media only"],"attempts":0,"version":1,"lease":null},
+  {"id":"P05","title":"CI, contract tests and evidence capture","gate":"G0","owner":"architect-agent","dependencies":[],"status":"specified","spec":"qa/01-strategy.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null}
+]

@@ -1,0 +1,6 @@
+# Execution orchestrator
+
+`ledger.json` is the initial machine-readable source of feature status. A coding agent must implement a scheduler that selects ready work from dependency DAG, leases tasks to agents, records evidence and releases expired leases. Status enum: specified, ready, in_progress, blocked, review, verified, released. Only review can transition to verified when required test artifacts exist and independent reviewer approves. Released requires gate approval. Each task has owner, dependencies, acceptance, evidence, blockers and attempt count. Use optimistic version checks and atomic writes; no parallel edits to same migration or shared contract. Run security and design review before merging. Missing keys block live integration only, not independent implementation. No claim of completion until device and provider tests pass. Human approval required for purchases, production deployment, credential handling, policy decisions and unsafe scope changes.
+
+## Order
+G0 architecture/design; G1 manual workflow/auth; G2 pose; G3 voice and adaptation; G4 analytics/media/nutrition/recovery; G5 SaaS; G6 release. Security and accessibility apply to every gate. See [release gates](../qa/04-release.md).

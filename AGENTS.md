@@ -1,0 +1,3 @@
+# Implementation instructions for coding agents
+
+Read README, orchestrator, architecture, security and the relevant feature before editing. Implement vertical slices with migrations, API, UI, authorization, tests and observability. Never fabricate test output, use production secrets, or mark an incomplete feature done. Keep working on independent tasks when credentials are missing; record blocked integration separately. Use sandbox adapters clearly labeled as such. Do not change a canonical decision without an ADR and dependency review. Commit small reviewable changes. Before handoff run all affected tests and record commands, commit, result and limitations in the ledger.

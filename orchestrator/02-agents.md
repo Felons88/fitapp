@@ -1,0 +1,3 @@
+# Agent ownership and handoffs
+
+Architect owns contracts and ADRs; mobile agent owns Flutter UI and offline; backend agent owns migrations, RLS and API; vision agent owns native landmark bridge and exercise rules; AI agent owns voice, prompts and evaluations; content agent owns licensed exercises; billing agent owns entitlements; security agent independently reviews; QA agent validates acceptance; release agent checks gate evidence. Each handoff includes changed files, contract versions, tests, known failures and next action. Agents must not approve their own security-sensitive changes. Shared schema changes require architect review and regenerated clients.

@@ -1,0 +1,848 @@
+[
+  {
+    "id": "F01",
+    "title": "Live AI camera coach",
+    "spec": "features/F01-live-ai-camera-coach.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G2",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F01-live-ai-camera-coach.md#verification-and-acceptance"
+  },
+  {
+    "id": "F02",
+    "title": "Conversational voice trainer",
+    "spec": "features/F02-conversational-voice-trainer.md",
+    "status": "specified",
+    "dependencies": [
+      "F12",
+      "F47"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F02-conversational-voice-trainer.md#verification-and-acceptance"
+  },
+  {
+    "id": "F03",
+    "title": "Automatic rep counting",
+    "spec": "features/F03-automatic-rep-counting.md",
+    "status": "specified",
+    "dependencies": [
+      "F01"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G2",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F03-automatic-rep-counting.md#verification-and-acceptance"
+  },
+  {
+    "id": "F04",
+    "title": "AI form correction",
+    "spec": "features/F04-ai-form-correction.md",
+    "status": "specified",
+    "dependencies": [
+      "F01",
+      "F03"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G2",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F04-ai-form-correction.md#verification-and-acceptance"
+  },
+  {
+    "id": "F05",
+    "title": "Range-of-motion tracking",
+    "spec": "features/F05-range-of-motion-tracking.md",
+    "status": "specified",
+    "dependencies": [
+      "F01"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G2",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F05-range-of-motion-tracking.md#verification-and-acceptance"
+  },
+  {
+    "id": "F06",
+    "title": "Lifting tempo analysis",
+    "spec": "features/F06-lifting-tempo-analysis.md",
+    "status": "specified",
+    "dependencies": [
+      "F03"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G2",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F06-lifting-tempo-analysis.md#verification-and-acceptance"
+  },
+  {
+    "id": "F07",
+    "title": "Movement consistency analysis",
+    "spec": "features/F07-movement-consistency-analysis.md",
+    "status": "specified",
+    "dependencies": [
+      "F03",
+      "F06"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G2",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F07-movement-consistency-analysis.md#verification-and-acceptance"
+  },
+  {
+    "id": "F08",
+    "title": "AI rest coach",
+    "spec": "features/F08-ai-rest-coach.md",
+    "status": "specified",
+    "dependencies": [
+      "F12"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F08-ai-rest-coach.md#verification-and-acceptance"
+  },
+  {
+    "id": "F09",
+    "title": "Voice-controlled workout logging",
+    "spec": "features/F09-voice-controlled-workout-logging.md",
+    "status": "specified",
+    "dependencies": [
+      "F02",
+      "F12"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F09-voice-controlled-workout-logging.md#verification-and-acceptance"
+  },
+  {
+    "id": "F10",
+    "title": "Personalized AI coaching memory",
+    "spec": "features/F10-personalized-ai-coaching-memory.md",
+    "status": "specified",
+    "dependencies": [
+      "F02",
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F10-personalized-ai-coaching-memory.md#verification-and-acceptance"
+  },
+  {
+    "id": "F11",
+    "title": "Adaptive workout generator",
+    "spec": "features/F11-adaptive-workout-generator.md",
+    "status": "specified",
+    "dependencies": [
+      "F12",
+      "F13"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F11-adaptive-workout-generator.md#verification-and-acceptance"
+  },
+  {
+    "id": "F12",
+    "title": "Custom workout builder",
+    "spec": "features/F12-custom-workout-builder.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F12-custom-workout-builder.md#verification-and-acceptance"
+  },
+  {
+    "id": "F13",
+    "title": "Exercise video library",
+    "spec": "features/F13-exercise-video-library.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "content-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F13-exercise-video-library.md#verification-and-acceptance"
+  },
+  {
+    "id": "F14",
+    "title": "Interactive muscle anatomy",
+    "spec": "features/F14-interactive-muscle-anatomy.md",
+    "status": "specified",
+    "dependencies": [
+      "F13"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F14-interactive-muscle-anatomy.md#verification-and-acceptance"
+  },
+  {
+    "id": "F15",
+    "title": "Equipment recognition",
+    "spec": "features/F15-equipment-recognition.md",
+    "status": "specified",
+    "dependencies": [
+      "F13",
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F15-equipment-recognition.md#verification-and-acceptance"
+  },
+  {
+    "id": "F16",
+    "title": "Smart exercise substitutions",
+    "spec": "features/F16-smart-exercise-substitutions.md",
+    "status": "specified",
+    "dependencies": [
+      "F13"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F16-smart-exercise-substitutions.md#verification-and-acceptance"
+  },
+  {
+    "id": "F17",
+    "title": "Progressive overload engine",
+    "spec": "features/F17-progressive-overload-engine.md",
+    "status": "specified",
+    "dependencies": [
+      "F12",
+      "F21"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F17-progressive-overload-engine.md#verification-and-acceptance"
+  },
+  {
+    "id": "F18",
+    "title": "Workout calendar",
+    "spec": "features/F18-workout-calendar.md",
+    "status": "specified",
+    "dependencies": [
+      "F11"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F18-workout-calendar.md#verification-and-acceptance"
+  },
+  {
+    "id": "F19",
+    "title": "Specialized career training",
+    "spec": "features/F19-specialized-career-training.md",
+    "status": "specified",
+    "dependencies": [
+      "F11",
+      "F13"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F19-specialized-career-training.md#verification-and-acceptance"
+  },
+  {
+    "id": "F20",
+    "title": "Offline workout mode",
+    "spec": "features/F20-offline-workout-mode.md",
+    "status": "specified",
+    "dependencies": [
+      "F12"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F20-offline-workout-mode.md#verification-and-acceptance"
+  },
+  {
+    "id": "F21",
+    "title": "Performance center",
+    "spec": "features/F21-performance-center.md",
+    "status": "specified",
+    "dependencies": [
+      "F12"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F21-performance-center.md#verification-and-acceptance"
+  },
+  {
+    "id": "F22",
+    "title": "Personal record tracker",
+    "spec": "features/F22-personal-record-tracker.md",
+    "status": "specified",
+    "dependencies": [
+      "F12"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F22-personal-record-tracker.md#verification-and-acceptance"
+  },
+  {
+    "id": "F23",
+    "title": "Strength progression charts",
+    "spec": "features/F23-strength-progression-charts.md",
+    "status": "specified",
+    "dependencies": [
+      "F21"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F23-strength-progression-charts.md#verification-and-acceptance"
+  },
+  {
+    "id": "F24",
+    "title": "Training volume analytics",
+    "spec": "features/F24-training-volume-analytics.md",
+    "status": "specified",
+    "dependencies": [
+      "F21"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F24-training-volume-analytics.md#verification-and-acceptance"
+  },
+  {
+    "id": "F25",
+    "title": "Private progress photo timeline",
+    "spec": "features/F25-private-progress-photo-timeline.md",
+    "status": "specified",
+    "dependencies": [
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F25-private-progress-photo-timeline.md#verification-and-acceptance"
+  },
+  {
+    "id": "F26",
+    "title": "Before-and-after photo comparison",
+    "spec": "features/F26-before-and-after-photo-comparison.md",
+    "status": "specified",
+    "dependencies": [
+      "F25"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F26-before-and-after-photo-comparison.md#verification-and-acceptance"
+  },
+  {
+    "id": "F27",
+    "title": "Body measurement tracking",
+    "spec": "features/F27-body-measurement-tracking.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F27-body-measurement-tracking.md#verification-and-acceptance"
+  },
+  {
+    "id": "F28",
+    "title": "AI workout video review",
+    "spec": "features/F28-ai-workout-video-review.md",
+    "status": "specified",
+    "dependencies": [
+      "F01",
+      "F04",
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "vision-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F28-ai-workout-video-review.md#verification-and-acceptance"
+  },
+  {
+    "id": "F29",
+    "title": "Weekly AI performance reports",
+    "spec": "features/F29-weekly-ai-performance-reports.md",
+    "status": "specified",
+    "dependencies": [
+      "F21"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F29-weekly-ai-performance-reports.md#verification-and-acceptance"
+  },
+  {
+    "id": "F30",
+    "title": "Fitness assessments",
+    "spec": "features/F30-fitness-assessments.md",
+    "status": "specified",
+    "dependencies": [
+      "F12"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F30-fitness-assessments.md#verification-and-acceptance"
+  },
+  {
+    "id": "F31",
+    "title": "AI food camera",
+    "spec": "features/F31-ai-food-camera.md",
+    "status": "specified",
+    "dependencies": [
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F31-ai-food-camera.md#verification-and-acceptance"
+  },
+  {
+    "id": "F32",
+    "title": "Barcode food scanner",
+    "spec": "features/F32-barcode-food-scanner.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F32-barcode-food-scanner.md#verification-and-acceptance"
+  },
+  {
+    "id": "F33",
+    "title": "Personalized nutrition targets",
+    "spec": "features/F33-personalized-nutrition-targets.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F33-personalized-nutrition-targets.md#verification-and-acceptance"
+  },
+  {
+    "id": "F34",
+    "title": "Meal planning assistant",
+    "spec": "features/F34-meal-planning-assistant.md",
+    "status": "specified",
+    "dependencies": [
+      "F33"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F34-meal-planning-assistant.md#verification-and-acceptance"
+  },
+  {
+    "id": "F35",
+    "title": "Protein tracking",
+    "spec": "features/F35-protein-tracking.md",
+    "status": "specified",
+    "dependencies": [
+      "F33"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F35-protein-tracking.md#verification-and-acceptance"
+  },
+  {
+    "id": "F36",
+    "title": "Hydration tracker",
+    "spec": "features/F36-hydration-tracker.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F36-hydration-tracker.md#verification-and-acceptance"
+  },
+  {
+    "id": "F37",
+    "title": "Muscle recovery map",
+    "spec": "features/F37-muscle-recovery-map.md",
+    "status": "specified",
+    "dependencies": [
+      "F21"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F37-muscle-recovery-map.md#verification-and-acceptance"
+  },
+  {
+    "id": "F38",
+    "title": "Daily readiness assessment",
+    "spec": "features/F38-daily-readiness-assessment.md",
+    "status": "specified",
+    "dependencies": [
+      "F37"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F38-daily-readiness-assessment.md#verification-and-acceptance"
+  },
+  {
+    "id": "F39",
+    "title": "Wearable integrations",
+    "spec": "features/F39-wearable-integrations.md",
+    "status": "specified",
+    "dependencies": [
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F39-wearable-integrations.md#verification-and-acceptance"
+  },
+  {
+    "id": "F40",
+    "title": "Recovery workout generator",
+    "spec": "features/F40-recovery-workout-generator.md",
+    "status": "specified",
+    "dependencies": [
+      "F38",
+      "F11"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "ai-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F40-recovery-workout-generator.md#verification-and-acceptance"
+  },
+  {
+    "id": "F41",
+    "title": "Achievement system",
+    "spec": "features/F41-achievement-system.md",
+    "status": "specified",
+    "dependencies": [
+      "F21"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F41-achievement-system.md#verification-and-acceptance"
+  },
+  {
+    "id": "F42",
+    "title": "Intelligent training streaks",
+    "spec": "features/F42-intelligent-training-streaks.md",
+    "status": "specified",
+    "dependencies": [
+      "F18"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F42-intelligent-training-streaks.md#verification-and-acceptance"
+  },
+  {
+    "id": "F43",
+    "title": "Friends and accountability",
+    "spec": "features/F43-friends-and-accountability.md",
+    "status": "specified",
+    "dependencies": [
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F43-friends-and-accountability.md#verification-and-acceptance"
+  },
+  {
+    "id": "F44",
+    "title": "Smart notifications",
+    "spec": "features/F44-smart-notifications.md",
+    "status": "specified",
+    "dependencies": [
+      "F18"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F44-smart-notifications.md#verification-and-acceptance"
+  },
+  {
+    "id": "F45",
+    "title": "AI fitness journal",
+    "spec": "features/F45-ai-fitness-journal.md",
+    "status": "specified",
+    "dependencies": [
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "mobile-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F45-ai-fitness-journal.md#verification-and-acceptance"
+  },
+  {
+    "id": "F46",
+    "title": "Fitness challenges",
+    "spec": "features/F46-fitness-challenges.md",
+    "status": "specified",
+    "dependencies": [
+      "F41"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G4",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F46-fitness-challenges.md#verification-and-acceptance"
+  },
+  {
+    "id": "F47",
+    "title": "Subscription management",
+    "spec": "features/F47-subscription-management.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G3",
+    "owner": "billing-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F47-subscription-management.md#verification-and-acceptance"
+  },
+  {
+    "id": "F48",
+    "title": "Privacy and permission center",
+    "spec": "features/F48-privacy-and-permission-center.md",
+    "status": "specified",
+    "dependencies": [],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G1",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F48-privacy-and-permission-center.md#verification-and-acceptance"
+  },
+  {
+    "id": "F49",
+    "title": "Personal trainer portal",
+    "spec": "features/F49-personal-trainer-portal.md",
+    "status": "specified",
+    "dependencies": [
+      "F48",
+      "F12"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G5",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F49-personal-trainer-portal.md#verification-and-acceptance"
+  },
+  {
+    "id": "F50",
+    "title": "SaaS administration center",
+    "spec": "features/F50-saas-administration-center.md",
+    "status": "specified",
+    "dependencies": [
+      "F47",
+      "F48"
+    ],
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "gate": "G5",
+    "owner": "backend-agent",
+    "version": 1,
+    "lease": null,
+    "acceptance": "features/F50-saas-administration-center.md#verification-and-acceptance"
+  }
+]
