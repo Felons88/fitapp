@@ -989,7 +989,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "integration_tests": "done",
       "unit_tests": "done"
     }
@@ -1047,7 +1047,7 @@
       "backend": "done",
       "database": "done",
       "security": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "integration_tests": "done"
     }
   },
@@ -1084,7 +1084,7 @@
       "backend": "done",
       "database": "done",
       "security": "done",
-      "frontend": "done",
+      "frontend": "partial",
       "integration": "blocked:B11",
       "integration_tests": "done",
       "unit_tests": "done",
@@ -1135,7 +1135,7 @@
       "backend": "done",
       "database": "done",
       "security": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "integration_tests": "done"
     }
   },

@@ -302,10 +302,27 @@ void main() {
 
   /// Scrolls the feature ListView until [finder] is on screen. The editable
   /// TextFields register their own (horizontal) Scrollable, so the vertical
-  /// one — first in tree order — is named explicitly.
-  Future<void> reveal(WidgetTester tester, Finder finder) =>
-      tester.scrollUntilVisible(finder, 300,
-          scrollable: find.byType(Scrollable).first);
+  /// one — first in tree order — is named explicitly. Drags toward the bottom
+  /// first, then upward; finishes with ensureVisible so the widget is truly
+  /// inside the viewport (scrollUntilVisible only checks tree membership,
+  /// which still misses taps at edges).
+  Future<void> reveal(WidgetTester tester, Finder finder) async {
+    final s = find.byType(Scrollable).first;
+    for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
+      await tester.drag(s, const Offset(0, -300));
+      await tester.pump();
+    }
+    if (finder.evaluate().isEmpty) {
+      for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
+        await tester.drag(s, const Offset(0, 300));
+        await tester.pump();
+      }
+    }
+    if (finder.evaluate().isNotEmpty) {
+      await tester.ensureVisible(finder.first);
+    }
+    await tester.pumpAndSettle();
+  }
 
   group('SocialScreen', () {
     testWidgets('friends render; accept posts to the accept endpoint',
@@ -448,7 +465,7 @@ void main() {
       // Flip hydration on, then save.
       await reveal(tester, find.text('Hydration reminders'));
       await tester.tap(find.text('Hydration reminders'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       await reveal(tester, find.text('Save preferences'));
       await tester.tap(find.text('Save preferences'));
       await tester.pumpAndSettle();
