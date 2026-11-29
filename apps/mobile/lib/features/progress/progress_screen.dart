@@ -15,6 +15,8 @@ import '../analytics/analytics_screen.dart';
 import '../analytics/analytics_service.dart';
 import '../anatomy/anatomy_screen.dart';
 import '../anatomy/anatomy_service.dart';
+import '../assessments/assessments_screen.dart';
+import '../assessments/assessments_service.dart';
 import '../calendar/calendar_screen.dart';
 import '../calendar/calendar_service.dart';
 import '../equipment/equipment_screen.dart';
@@ -26,6 +28,8 @@ import '../journal/journal_service.dart';
 import '../library/catalog_service.dart';
 import '../meals/meals_screen.dart';
 import '../meals/meals_service.dart';
+import '../measurements/measurements_screen.dart';
+import '../measurements/measurements_service.dart';
 import '../memory/memory_screen.dart';
 import '../memory/memory_service.dart';
 import '../nutrition/nutrition_screen.dart';
@@ -38,6 +42,8 @@ import '../programs/programs_screen.dart';
 import '../programs/programs_service.dart';
 import '../records/records_screen.dart';
 import '../records/records_service.dart';
+import '../recovery/recovery_screen.dart';
+import '../recovery/recovery_service.dart';
 import '../reports/reports_screen.dart';
 import '../reports/reports_service.dart';
 import '../scan/scan_screen.dart';
@@ -48,6 +54,7 @@ import '../videos/videos_screen.dart';
 import '../videos/videos_service.dart';
 import '../voice/voice_screen.dart';
 import '../voice/voice_service.dart';
+import '../wearables/wearables_screen.dart';
 import 'achievements_screen.dart';
 import 'progress_service.dart';
 import 'streak_screen.dart';
@@ -89,6 +96,9 @@ class ProgressScreen extends StatefulWidget {
     this.programs,
     this.plans,
     this.records,
+    this.assessments,
+    this.recovery,
+    this.measurements,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -144,6 +154,15 @@ class ProgressScreen extends StatefulWidget {
 
   /// Feeds the pushed Records route (F22); null in bare test shells.
   final RecordsService? records;
+
+  /// Feeds the pushed Assessments route (F30); null in bare test shells.
+  final AssessmentsService? assessments;
+
+  /// Feeds the pushed Recovery route (F37/F38); null in bare test shells.
+  final RecoveryService? recovery;
+
+  /// Feeds the pushed Measurements route (F27); null in bare test shells.
+  final MeasurementsService? measurements;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -356,6 +375,35 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => StreakScreen(service: service)));
   }
 
+  // F30/F27/F37/F38/F39 ride the same pushed-route pattern. Wearables has
+  // no service at all — there is no /v1/wearables endpoint, so the screen
+  // renders honest sandbox status unconditionally.
+  void _openAssessments() {
+    final service = widget.assessments;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AssessmentsScreen(service: service)));
+  }
+
+  void _openMeasurements() {
+    final service = widget.measurements;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => MeasurementsScreen(service: service)));
+  }
+
+  void _openRecovery() {
+    final service = widget.recovery;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => RecoveryScreen(service: service)));
+  }
+
+  void _openWearables() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const WearablesScreen()));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -468,6 +516,52 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     onTap: _openStreak,
                   ),
                 ),
+            ]),
+          // F30 + F27: benchmark assessments and body measurements group
+          // with the other body-metric cards above.
+          if (widget.assessments != null || widget.measurements != null)
+            Row(children: [
+              if (widget.assessments != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.fact_check_outlined,
+                    label: 'Assessments',
+                    onTap: _openAssessments,
+                  ),
+                ),
+              if (widget.assessments != null && widget.measurements != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.measurements != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.straighten_outlined,
+                    label: 'Measurements',
+                    onTap: _openMeasurements,
+                  ),
+                ),
+            ]),
+          // F37/F38 + F39: recovery map/check-in and wearable connections.
+          // The Wearables card always renders — the screen is honest
+          // sandbox status and needs no service.
+          if (widget.recovery != null || widget.service != null)
+            Row(children: [
+              if (widget.recovery != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.battery_charging_full_outlined,
+                    label: 'Recovery',
+                    onTap: _openRecovery,
+                  ),
+                ),
+              if (widget.recovery != null)
+                const SizedBox(width: Rs.s3),
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.watch_outlined,
+                  label: 'Wearables',
+                  onTap: _openWearables,
+                ),
+              ),
             ]),
           if (widget.social != null || widget.service != null)
             Row(children: [
@@ -611,6 +705,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
               widget.programs != null ||
               widget.plans != null ||
               widget.records != null ||
+              widget.assessments != null ||
+              widget.recovery != null ||
+              widget.measurements != null ||
               widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),

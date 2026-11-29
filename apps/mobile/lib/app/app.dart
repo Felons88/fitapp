@@ -9,6 +9,8 @@ import '../features/analytics/analytics_screen.dart';
 import '../features/analytics/analytics_service.dart';
 import '../features/anatomy/anatomy_screen.dart';
 import '../features/anatomy/anatomy_service.dart';
+import '../features/assessments/assessments_screen.dart';
+import '../features/assessments/assessments_service.dart';
 import '../features/auth/auth_flow.dart';
 import '../features/calendar/calendar_screen.dart';
 import '../features/calendar/calendar_service.dart';
@@ -22,6 +24,8 @@ import '../features/library/catalog_service.dart';
 import '../features/library/library_screen.dart';
 import '../features/meals/meals_screen.dart';
 import '../features/meals/meals_service.dart';
+import '../features/measurements/measurements_screen.dart';
+import '../features/measurements/measurements_service.dart';
 import '../features/memory/memory_screen.dart';
 import '../features/memory/memory_service.dart';
 import '../features/nutrition/nutrition_service.dart';
@@ -38,6 +42,8 @@ import '../features/programs/programs_service.dart';
 import '../features/progress/streak_screen.dart';
 import '../features/records/records_screen.dart';
 import '../features/records/records_service.dart';
+import '../features/recovery/recovery_screen.dart';
+import '../features/recovery/recovery_service.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/reports/reports_service.dart';
 import '../features/progress/progress_screen.dart';
@@ -56,8 +62,10 @@ import '../features/train/presentation/train_screen.dart';
 import '../features/videos/videos_screen.dart';
 import '../features/videos/videos_service.dart';
 import '../features/train/progression_service.dart';
+import '../features/train/rest_service.dart';
 import '../features/voice/voice_screen.dart';
 import '../features/voice/voice_service.dart';
+import '../features/wearables/wearables_screen.dart';
 
 /// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
 /// Progress, Profile. The design's third tab is "Explore" â€” here it is the
@@ -107,6 +115,7 @@ GoRouter buildRouter({
   final videos = api == null ? null : VideoReviewService(api);
   final voice = api == null ? null : VoiceService(api);
   final progression = api == null ? null : ProgressionService(api);
+  final restCoach = api == null ? null : RestCoachService(api);
   // F31/F32 â€” barcode lookup (live Open Food Facts) + sandbox photo
   // estimate; F34/F35 â€” meal plan + day totals vs targets.
   final scan = api == null ? null : ScanService(api);
@@ -116,6 +125,13 @@ GoRouter buildRouter({
   final programs = api == null ? null : ProgramsService(api);
   final plans = api == null ? null : PlansService(api);
   final records = api == null ? null : RecordsService(api);
+  // F30 assessments + F27 measurements need the AuthClient for DELETE/PATCH
+  // (RepSenseApi has no such conveniences — same pattern as JournalService).
+  // F37/F38 recovery is GET/POST only. F39 has no API endpoint at all —
+  // the wearables screen renders honest sandbox status, no service.
+  final assessments = api == null ? null : AssessmentsService(api, auth: auth);
+  final recovery = api == null ? null : RecoveryService(api);
+  final measurements = api == null ? null : MeasurementsService(api, auth: auth);
 
   return GoRouter(
       initialLocation: '/home',
@@ -131,9 +147,9 @@ GoRouter buildRouter({
           ),
           branches: [
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine, progression: progression))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine, progression: progression, restCoach: restCoach))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals, programs: programs, plans: plans, records: records))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals, programs: programs, plans: plans, records: records, assessments: assessments, recovery: recovery, measurements: measurements))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -172,6 +188,13 @@ GoRouter buildRouter({
         GoRoute(path: '/plans/:id', builder: (c, s) => PlanDetailScreen(service: plans, planId: s.pathParameters['id']!, catalog: catalog)),
         GoRoute(path: '/records', builder: (c, s) => RecordsScreen(service: records, catalog: catalog)),
         GoRoute(path: '/streak', builder: (c, s) => StreakScreen(service: progress)),
+        // F30 fitness assessments; F37/F38 recovery map + check-in (the F40
+        // honest card lives inside); F39 wearables (no endpoint — sandbox
+        // status only); F27 body measurements.
+        GoRoute(path: '/assessments', builder: (c, s) => AssessmentsScreen(service: assessments)),
+        GoRoute(path: '/recovery', builder: (c, s) => RecoveryScreen(service: recovery)),
+        GoRoute(path: '/wearables', builder: (c, s) => const WearablesScreen()),
+        GoRoute(path: '/measurements', builder: (c, s) => MeasurementsScreen(service: measurements)),
       ],
     );
 }

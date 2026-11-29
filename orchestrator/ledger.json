@@ -224,7 +224,7 @@
     "acceptance": "features/F08-ai-rest-coach.md#verification-and-acceptance",
     "dimensions": {
       "backend": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration": "blocked:B01",
       "production_ready": "blocked:B01"
@@ -808,7 +808,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "integration_tests": "done"
     }
   },
@@ -1165,7 +1165,7 @@
     "acceptance": "features/F39-wearable-integrations.md#verification-and-acceptance",
     "dimensions": {
       "backend": "partial",
-      "frontend": "missing",
+      "frontend": "partial",
       "unit_tests": "done",
       "integration": "blocked:B10"
     }
@@ -1196,7 +1196,7 @@
     "acceptance": "features/F40-recovery-workout-generator.md#verification-and-acceptance",
     "dimensions": {
       "backend": "partial",
-      "frontend": "missing",
+      "frontend": "partial",
       "unit_tests": "done"
     }
   },
