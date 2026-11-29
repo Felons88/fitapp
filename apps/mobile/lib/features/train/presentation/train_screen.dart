@@ -31,7 +31,7 @@ class TrainScreen extends StatefulWidget {
   final PendingWorkoutJournal? pendingWorkouts;
   final SyncEngine? syncEngine;
 
-  /// F17 — when wired, a 'Coach suggestion' card asks the server for a
+  /// F17 â€” when wired, a 'Coach suggestion' card asks the server for a
   /// bounded, advisory progression for [exerciseId]. Null hides the card.
   final ProgressionService? progression;
 

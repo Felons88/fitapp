@@ -884,6 +884,12 @@
         "command": "domain assessments.ts",
         "result": "protocol catalog + validation + same-protocol comparison w/ fatigue caveat; 22 domain tests",
         "reviewer": null
+      },
+      {
+        "commit": "435f449",
+        "command": "pnpm vitest run test/assessments.test.ts",
+        "result": "5/5 — protocols catalog, record/list, range+protocol validation, same-protocol compare w/ fatigue caveat, delete",
+        "reviewer": null
       }
     ],
     "blockers": [],
@@ -895,8 +901,10 @@
     "acceptance": "features/F30-fitness-assessments.md#verification-and-acceptance",
     "dimensions": {
       "backend": "done",
+      "database": "done",
       "frontend": "missing",
-      "unit_tests": "done"
+      "unit_tests": "done",
+      "integration_tests": "done"
     }
   },
   {

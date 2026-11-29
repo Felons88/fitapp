@@ -24,6 +24,8 @@ import '../history/history_service.dart';
 import '../journal/journal_screen.dart';
 import '../journal/journal_service.dart';
 import '../library/catalog_service.dart';
+import '../meals/meals_screen.dart';
+import '../meals/meals_service.dart';
 import '../memory/memory_screen.dart';
 import '../memory/memory_service.dart';
 import '../nutrition/nutrition_screen.dart';
@@ -32,6 +34,8 @@ import '../photos/photos_screen.dart';
 import '../photos/photos_service.dart';
 import '../reports/reports_screen.dart';
 import '../reports/reports_service.dart';
+import '../scan/scan_screen.dart';
+import '../scan/scan_service.dart';
 import '../social/social_screen.dart';
 import '../social/social_service.dart';
 import '../videos/videos_screen.dart';
@@ -73,6 +77,8 @@ class ProgressScreen extends StatefulWidget {
     this.equipment,
     this.videos,
     this.voice,
+    this.scan,
+    this.meals,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -112,6 +118,12 @@ class ProgressScreen extends StatefulWidget {
   /// Feeds the pushed Video review route (F28); null in bare test shells.
   final VideoReviewService? videos;
   final VoiceService? voice;
+
+  /// Feeds the pushed Food scan route (F31/F32); null in bare test shells.
+  final ScanService? scan;
+
+  /// Feeds the pushed Meal plan route (F34/F35); null in bare test shells.
+  final MealsService? meals;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -277,6 +289,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => VoiceCoachScreen(service: service)));
   }
 
+  void _openScan() {
+    final service = widget.scan;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) =>
+            ScanScreen(service: service, nutrition: widget.nutrition)));
+  }
+
+  void _openMeals() {
+    final service = widget.meals;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => MealsScreen(service: service)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -327,6 +354,27 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
               ),
           ]),
+          if (widget.scan != null || widget.meals != null)
+            Row(children: [
+              if (widget.scan != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.qr_code_scanner_outlined,
+                    label: 'Food scan',
+                    onTap: _openScan,
+                  ),
+                ),
+              if (widget.scan != null && widget.meals != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.meals != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.restaurant_menu_outlined,
+                    label: 'Meal plan',
+                    onTap: _openMeals,
+                  ),
+                ),
+            ]),
           if (widget.social != null || widget.service != null)
             Row(children: [
               if (widget.social != null)
@@ -464,6 +512,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
               widget.equipment != null ||
               widget.videos != null ||
               widget.voice != null ||
+              widget.scan != null ||
+              widget.meals != null ||
               widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),

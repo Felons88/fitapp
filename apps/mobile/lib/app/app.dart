@@ -20,6 +20,8 @@ import '../features/journal/journal_screen.dart';
 import '../features/journal/journal_service.dart';
 import '../features/library/catalog_service.dart';
 import '../features/library/library_screen.dart';
+import '../features/meals/meals_screen.dart';
+import '../features/meals/meals_service.dart';
 import '../features/memory/memory_screen.dart';
 import '../features/memory/memory_service.dart';
 import '../features/nutrition/nutrition_service.dart';
@@ -36,6 +38,8 @@ import '../features/progress/progress_service.dart';
 import '../features/nutrition/nutrition_screen.dart';
 import '../features/history/history_screen.dart';
 import '../features/progress/achievements_screen.dart';
+import '../features/scan/scan_screen.dart';
+import '../features/scan/scan_service.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/settings_service.dart';
 import '../features/social/challenges_screen.dart';
@@ -44,14 +48,15 @@ import '../features/social/social_service.dart';
 import '../features/train/presentation/train_screen.dart';
 import '../features/videos/videos_screen.dart';
 import '../features/videos/videos_service.dart';
+import '../features/train/progression_service.dart';
 import '../features/voice/voice_screen.dart';
 import '../features/voice/voice_service.dart';
 
 /// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
-/// Progress, Profile. The design's third tab is "Explore" — here it is the
+/// Progress, Profile. The design's third tab is "Explore" â€” here it is the
 /// exercise Library (the actual browsable catalog); Nutrition and History
 /// don't get tabs of their own (five-tab cap) and are pushed as routes from
-/// the Progress tab instead — see ProgressScreen.
+/// the Progress tab instead â€” see ProgressScreen.
 const _tabs = [
   (path: '/home', label: 'Home', icon: Icons.home_outlined, selected: Icons.home),
   (path: '/train', label: 'Train', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center),
@@ -88,12 +93,17 @@ GoRouter buildRouter({
   // Coach memory needs it for DELETE only; upserts ride putJson (MemoryService).
   final memory = api == null ? null : MemoryService(api, auth: auth);
   final reports = api == null ? null : ReportsService(api);
-  // F14/F15/F28 — all GET/POST, so they ride RepSenseApi's authed transport
+  // F14/F15/F28 â€” all GET/POST, so they ride RepSenseApi's authed transport
   // directly (If-Match goes through postJson's headers parameter).
   final anatomy = api == null ? null : AnatomyService(api);
   final equipment = api == null ? null : EquipmentService(api);
   final videos = api == null ? null : VideoReviewService(api);
   final voice = api == null ? null : VoiceService(api);
+  final progression = api == null ? null : ProgressionService(api);
+  // F31/F32 â€” barcode lookup (live Open Food Facts) + sandbox photo
+  // estimate; F34/F35 â€” meal plan + day totals vs targets.
+  final scan = api == null ? null : ScanService(api);
+  final meals = api == null ? null : MealsService(api);
 
   return GoRouter(
       initialLocation: '/home',
@@ -109,9 +119,9 @@ GoRouter buildRouter({
           ),
           branches: [
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine, progression: progression))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -137,13 +147,18 @@ GoRouter buildRouter({
         GoRoute(path: '/equipment', builder: (c, s) => EquipmentScreen(service: equipment)),
         GoRoute(path: '/videos', builder: (c, s) => VideosScreen(service: videos, catalog: catalog)),
         GoRoute(path: '/voice', builder: (c, s) => VoiceCoachScreen(service: voice)),
+        // F31/F32 food scan gets NutritionService too so a barcode hit can be
+        // confirmed into today's food log. F34/F35 meal plan is separate â€”
+        // the Nutrition screen stays the per-day logger it already is.
+        GoRoute(path: '/scan', builder: (c, s) => ScanScreen(service: scan, nutrition: nutrition)),
+        GoRoute(path: '/meals', builder: (c, s) => MealsScreen(service: meals)),
       ],
     );
 }
 
 /// App root. When [auth] is provided, the whole UI gates on [AuthClient.changes]:
-/// signed out → the auth flow (Welcome → sign in/register/recovery); signed in
-/// → the five-tab shell. When [auth] is null the shell renders directly —
+/// signed out â†’ the auth flow (Welcome â†’ sign in/register/recovery); signed in
+/// â†’ the five-tab shell. When [auth] is null the shell renders directly â€”
 /// used by widget tests that don't exercise authentication.
 class RepSenseApp extends StatefulWidget {
   const RepSenseApp({
