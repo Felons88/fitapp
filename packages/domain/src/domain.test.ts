@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compare, consistency, localDate, nutritionTargets, readiness, recommendProgression, validateResult, weekStart, type LoggedSet } from './index.js';
+import { compare, consistency, localDate, muscleRecoveryMap, nutritionTargets, recoveryWorkout, readiness, recommendProgression, validateResult, weekStart, type LoggedSet } from './index.js';
 
 const sets = (session: string, reps: number[], kg: number, rpe: number | null = 7): LoggedSet[] => reps.map((r) => ({ sessionId: session, weightKg: kg, reps: r, rpe }));
 const target = { repMin: 8, repMax: 12 };
@@ -114,5 +114,49 @@ describe('assessments (F30)', () => {
     const c = compare([{ protocol: 'plank_hold', value: 90 }, { protocol: 'plank_hold', value: 80, conditions: { fatigued: true } }], 'plank_hold');
     expect(c).toMatchObject({ improved: false });
     if (c.status === 'compared') expect(c.caveat).toMatch(/fatigued/i);
+  });
+});
+
+describe('muscle recovery map (F37)', () => {
+  it('fresh muscle with no load is recovered; recent load is fatigued', () => {
+    const r = muscleRecoveryMap({ loads: [{ muscle: 'quads', sets: 6, hoursAgo: 12 }] });
+    const q = r.muscles.find((m) => m.muscle === 'quads')!;
+    expect(q.status).toBe('fatigued');
+    expect(q.basis).toContain('6 sets');
+    expect(r.muscles.find((m) => m.muscle === 'core')!.status).toBe('recovered');
+    expect(r.disclaimer).toMatch(/estimate/i);
+  });
+  it('recovers as hours pass; soreness lowers score', () => {
+    const r = muscleRecoveryMap({ loads: [{ muscle: 'chest', sets: 4, hoursAgo: 80 }], perMuscleSoreness: { chest: 4 } });
+    const c = r.muscles.find((m) => m.muscle === 'chest')!;
+    expect(c.score).toBeLessThan(100);
+    expect(c.basis).toContain('soreness 4/5');
+    const fresh = muscleRecoveryMap({ loads: [{ muscle: 'back', sets: 4, hoursAgo: 200 }] });
+    expect(fresh.muscles.find((m) => m.muscle === 'back')!.status).toBe('recovered');
+  });
+  it('high soreness alone marks recovering without load', () => {
+    const r = muscleRecoveryMap({ loads: [], soreness: 5 });
+    expect(r.muscles.every((m) => m.status === 'recovering')).toBe(true);
+  });
+});
+
+describe('recovery workout generator (F40)', () => {
+  const cat = [
+    { id: 'e1', name: 'Squat', muscles: [{ muscle: 'quads' as const, role: 'primary' as const }] },
+    { id: 'e2', name: 'Row', muscles: [{ muscle: 'back' as const, role: 'primary' as const }, { muscle: 'biceps' as const, role: 'secondary' as const }] },
+    { id: 'e3', name: 'Curl', muscles: [{ muscle: 'biceps' as const, role: 'primary' as const }] },
+    { id: 'e4', name: 'Plank', muscles: [{ muscle: 'core' as const, role: 'primary' as const }] },
+  ];
+  const map = muscleRecoveryMap({ loads: [{ muscle: 'quads', sets: 8, hoursAgo: 10 }] });
+  it('excludes exercises whose primary muscles are fatigued', () => {
+    const r = recoveryWorkout(map, cat);
+    expect(r.exercises.map((e) => e.id)).not.toContain('e1');
+    expect(r.skippedMuscles).toContain('quads');
+    expect(r.exercises.map((e) => e.id)).toEqual(expect.arrayContaining(['e2', 'e3', 'e4']));
+  });
+  it('returns honest empty result when nothing is eligible', () => {
+    const r = recoveryWorkout(muscleRecoveryMap({ loads: [{ muscle: 'core', sets: 6, hoursAgo: 2 }] }), [cat[3]!]);
+    expect(r.exercises).toHaveLength(0);
+    expect(r.notes[0]).toMatch(/rest|mobility/i);
   });
 });

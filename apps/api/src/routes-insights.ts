@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { consistency, recommendProgression } from '@repsense/domain';
+import { consistency, muscleRecoveryMap, recommendProgression } from '@repsense/domain';
 import { HttpError } from './errors.js';
 import { withUser } from './db.js';
 import type { Ctx } from './routes-extra.js';
@@ -35,5 +35,24 @@ export function registerInsightRoutes({ app, pool, authenticate, wrap, parse }: 
       { painReported: b.pain_reported },
     );
     return wrap(req, { ...rec, disclaimer: 'Advisory only. No change is applied without your confirmation.' }, 0);
+  });
+
+  // F37: estimated per-muscle readiness from the caller's last 7 days of load + latest check-in.
+  app.get('/v1/recovery/map', async (req) => {
+    const userId = await authenticate(req);
+    const d = await withUser(pool, userId, async (c) => ({
+      loads: (await c.query(
+        `select em.muscle, count(*)::int sets, extract(epoch from now() - max(ws.performed_at))/3600.0 as hours_ago
+           from public.workout_sets ws join public.exercise_muscles em on em.exercise_id = ws.exercise_id
+          where ws.performed_at > now() - interval '7 days' and em.role in ('primary','secondary')
+          group by em.muscle`,
+      )).rows,
+      soreness: (await c.query('select soreness from public.recovery_checkins order by local_date desc limit 1')).rows[0]?.soreness ?? null,
+    }));
+    const map = muscleRecoveryMap({
+      loads: d.loads.map((l) => ({ muscle: l.muscle, sets: l.sets, hoursAgo: Number(l.hours_ago) })),
+      soreness: d.soreness === null ? null : Number(d.soreness),
+    });
+    return wrap(req, map, 0);
   });
 }

@@ -27,6 +27,7 @@ beforeAll(async () => {
   await app.ready();
   a = await makeUser();
   await pool.query("insert into public.exercises (id, slug, name, pattern, difficulty, status) values ($1,$2,'Sq','squat','beginner','published')", [ex, `s-${ex}`]);
+  await pool.query("insert into public.exercise_muscles (exercise_id, muscle, role) values ($1,'quads','primary'),($1,'glutes','secondary')", [ex]);
 });
 afterAll(async () => { await app.close(); await pool.end(); });
 
@@ -64,5 +65,18 @@ describe('progression suggestion (F17)', () => {
     const theirs = (await app.inject({ method: 'POST', url: '/v1/progression/suggest', headers: h(b), payload: { exercise_id: ex, rep_min: 8, rep_max: 12 } })).json().data;
     expect(theirs.action).toBe('insufficient_data');
     expect((await app.inject({ method: 'POST', url: '/v1/progression/suggest', headers: h(a), payload: { exercise_id: ex, rep_min: 8, rep_max: 4 } })).statusCode).toBe(422);
+  });
+});
+
+describe('muscle recovery map API (F37)', () => {
+  it('returns estimated muscle status from real load', async () => {
+    const r = (await app.inject({ method: 'GET', url: '/v1/recovery/map', headers: h(a) })).json().data;
+    expect(r.disclaimer).toMatch(/estimated/i);
+    const quads = r.muscles.find((m) => m.muscle === 'quads');
+    expect(quads.sets ?? quads.status).toBeDefined();
+    expect(quads.status).toMatch(/fatigued|recovering/);
+    expect(r.muscles.find((m) => m.muscle === 'biceps').status).toBe('recovered');
+    const b = await makeUser();
+    expect((await app.inject({ method: 'GET', url: '/v1/recovery/map', headers: h(b) })).json().data.muscles.every((m) => m.basis === 'no recent load')).toBe(true);
   });
 });
