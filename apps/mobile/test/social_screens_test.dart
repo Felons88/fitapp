@@ -300,28 +300,32 @@ void main() {
       .where((w) => '${w.method} ${w.uri.path}' == methodAndPath)
       .toList();
 
-  /// Scrolls the feature ListView until [finder] is on screen. The editable
-  /// TextFields register their own (horizontal) Scrollable, so the vertical
-  /// one — first in tree order — is named explicitly. Drags toward the bottom
-  /// first, then upward; finishes with ensureVisible so the widget is truly
-  /// inside the viewport (scrollUntilVisible only checks tree membership,
-  /// which still misses taps at edges).
+  /// Scrolls the feature ListView until [finder] mounts, then centers it.
+  /// Gesture-free via [ScrollablePosition.jumpTo]: a TextField sitting under
+  /// the drag start point claims the vertical scroll gesture in tests, which
+  /// makes drag-based scrollUntilVisible stall mid-list. The first matching
+  /// Scrollable is the vertical ListView (tree order).
   Future<void> reveal(WidgetTester tester, Finder finder) async {
-    final s = find.byType(Scrollable).first;
-    for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
-      await tester.drag(s, const Offset(0, -300));
-      await tester.pump();
-    }
     if (finder.evaluate().isEmpty) {
-      for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
-        await tester.drag(s, const Offset(0, 300));
+      final st =
+          tester.state<ScrollableState>(find.byType(Scrollable).first);
+      for (var i = 0; i < 60 && finder.evaluate().isEmpty; i++) {
+        final next = st.position.pixels + 200;
+        if (next > st.position.maxScrollExtent) break;
+        st.position.jumpTo(next);
+        await tester.pump();
+      }
+      for (var i = 0; i < 60 && finder.evaluate().isEmpty; i++) {
+        final next = st.position.pixels - 200;
+        if (next < 0) break;
+        st.position.jumpTo(next);
         await tester.pump();
       }
     }
     if (finder.evaluate().isNotEmpty) {
       await tester.ensureVisible(finder.first);
     }
-    await tester.pumpAndSettle();
+    await tester.pump();
   }
 
   group('SocialScreen', () {

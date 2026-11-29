@@ -130,7 +130,8 @@
         "command": "see reports/progress.md",
         "result": "partial slice: rep duration recorded",
         "reviewer": null
-      }
+      },
+      "ExerciseRuleRegistry (versioned, provisional thresholds); 5 Flutter tests"
     ],
     "blockers": [
       "not verified: synthetic"
@@ -140,7 +141,11 @@
     "owner": "vision-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F06-lifting-tempo-analysis.md#verification-and-acceptance"
+    "acceptance": "features/F06-lifting-tempo-analysis.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "unit_tests": "done"
+    }
   },
   {
     "id": "F07",
@@ -217,19 +222,27 @@
     "id": "F11",
     "title": "Adaptive workout generator",
     "spec": "features/F11-adaptive-workout-generator.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12",
       "F13"
     ],
-    "evidence": [],
+    "evidence": [
+      "domain generatePlan + POST /v1/plans/generate; 9 tests total"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G3",
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F11-adaptive-workout-generator.md#verification-and-acceptance"
+    "acceptance": "features/F11-adaptive-workout-generator.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F12",
@@ -401,18 +414,26 @@
     "id": "F18",
     "title": "Workout calendar",
     "spec": "features/F18-workout-calendar.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F11"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0013 scheduled_sessions + calendar routes; 5 API tests (RLS, If-Match, streak isolation, transitions)"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G3",
     "owner": "mobile-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F18-workout-calendar.md#verification-and-acceptance"
+    "acceptance": "features/F18-workout-calendar.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F19",
@@ -774,18 +795,24 @@
     "id": "F34",
     "title": "Meal planning assistant",
     "spec": "features/F34-meal-planning-assistant.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F33"
     ],
-    "evidence": [],
+    "evidence": [
+      "domain planDay engine (allergen/budget/macro tolerance); 6 tests; route TODO"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F34-meal-planning-assistant.md#verification-and-acceptance"
+    "acceptance": "features/F34-meal-planning-assistant.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "unit_tests": "done"
+    }
   },
   {
     "id": "F35",
@@ -1213,36 +1240,52 @@
     "id": "F49",
     "title": "Personal trainer portal",
     "spec": "features/F49-personal-trainer-portal.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F48",
       "F12"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0014 user_roles+trainer_clients+RPCs; routes-admin; 7 API tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G5",
     "owner": "backend-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F49-personal-trainer-portal.md#verification-and-acceptance"
+    "acceptance": "features/F49-personal-trainer-portal.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F50",
     "title": "SaaS administration center",
     "spec": "features/F50-saas-administration-center.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F47",
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0014 admin RPCs (has_role, audit_log, step-up auth); routes-admin; 7 API tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G5",
     "owner": "backend-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F50-saas-administration-center.md#verification-and-acceptance"
+    "acceptance": "features/F50-saas-administration-center.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   }
 ]

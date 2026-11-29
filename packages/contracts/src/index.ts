@@ -9,5 +9,7 @@ export * from './social.js';
 export * from './training.js';
 export * from './notifications.js';
 export * from './body.js';
+export * from './calendar.js';
+export * from './admin.js';
 export * from './env.js';
 export { buildOpenApi } from './registry.js';
