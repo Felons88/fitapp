@@ -32,8 +32,11 @@ jobs:
       - run: supabase start
       - run: supabase test db
       - run: pnpm --filter @repsense/contracts test
+      - run: pnpm --filter @repsense/domain test
+      - run: pnpm --filter @repsense/providers test
       - run: pnpm --filter @repsense/api test
       - run: pnpm --filter @repsense/worker test
+      - run: cd tools/orchestrator && node --test
       - run: pnpm openapi && git diff --exit-code openapi/openapi.json
 
   web:
@@ -60,4 +63,19 @@ jobs:
       - run: flutter analyze
         working-directory: apps/mobile
       - run: flutter test
+        working-directory: apps/mobile
+
+  mobile-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+        working-directory: apps/mobile
+      # Release build compiles with debug signing (no keystore in CI) — validates the
+      # release toolchain. Store submission requires key.properties + a real keystore.
+      - run: flutter build apk --release
         working-directory: apps/mobile

@@ -29,11 +29,28 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // Release signing is configured via android/key.properties (keystore path,
+        // passwords, alias). The file is git-ignored; CI can inject it from secrets.
+        // Falls back to debug signing so unsigned local release builds still work —
+        // such builds are never store-submittable (Play rejects debug-signed AABs).
+        create("release") {
+            val props = java.util.Properties()
+            val f = rootProject.file("key.properties")
+            if (f.exists()) {
+                f.inputStream().use { props.load(it) }
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+                storeFile = props.getProperty("storeFile")?.let { file(it) }
+                storePassword = props.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (rootProject.file("key.properties").exists())
+                signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 }
