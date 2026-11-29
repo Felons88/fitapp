@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SandboxBilling, SandboxEmail, SandboxLlm, SandboxPush, SandboxStorage } from './index.js';
+import { SandboxBilling, SandboxEmail, SandboxLlm, SandboxPush, SandboxStorage, SandboxWearable } from './index.js';
 
 describe('sandbox provider adapters', () => {
   it('every adapter is labeled sandbox with a disclosure note', () => {
@@ -33,3 +33,13 @@ describe('sandbox provider adapters', () => {
     await expect(new SandboxEmail().send('nope', 't')).rejects.toThrow();
   });
 });
+  it('wearable: sandbox labeled, auth gate, pulls only newer samples', async () => {
+    const w = new SandboxWearable();
+    expect(w.status().adapter).toBe('sandbox');
+    expect((await w.authorize('')).authorized).toBe(false);
+    w.samples.push({ kind: 'sleep_hours', value: 7.5, at: '2026-11-20T07:00:00Z', source: 'sandbox' });
+    w.samples.push({ kind: 'resting_hr', value: 55, at: '2026-11-28T07:00:00Z', source: 'sandbox' });
+    const got = await w.pull('u', '2026-11-25T00:00:00Z');
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ kind: 'resting_hr', source: 'sandbox' });
+  });

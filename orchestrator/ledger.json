@@ -21,7 +21,14 @@
     "owner": "vision-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F01-live-ai-camera-coach.md#verification-and-acceptance"
+    "acceptance": "features/F01-live-ai-camera-coach.md#verification-and-acceptance",
+    "dimensions": {
+      "frontend": "partial",
+      "backend": "missing",
+      "unit_tests": "done",
+      "production_ready": "blocked:B10",
+      "security": "partial"
+    }
   },
   {
     "id": "F02",
@@ -252,7 +259,19 @@
     "owner": "mobile-agent",
     "version": 3,
     "lease": null,
-    "acceptance": "features/F12-custom-workout-builder.md#verification-and-acceptance"
+    "acceptance": "features/F12-custom-workout-builder.md#verification-and-acceptance",
+    "dimensions": {
+      "frontend": "partial",
+      "backend": "done",
+      "database": "done",
+      "security": "done",
+      "integration": "partial",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "e2e_tests": "missing",
+      "accessibility": "partial",
+      "documentation": "partial"
+    }
   },
   {
     "id": "F13",
@@ -442,7 +461,15 @@
     "owner": "mobile-agent",
     "version": 4,
     "lease": null,
-    "acceptance": "features/F20-offline-workout-mode.md#verification-and-acceptance"
+    "acceptance": "features/F20-offline-workout-mode.md#verification-and-acceptance",
+    "dimensions": {
+      "frontend": "partial",
+      "backend": "done",
+      "database": "missing",
+      "integration": "partial",
+      "unit_tests": "done",
+      "integration_tests": "partial"
+    }
   },
   {
     "id": "F21",
@@ -686,7 +713,14 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F33-personalized-nutrition-targets.md#verification-and-acceptance"
+    "acceptance": "features/F33-personalized-nutrition-targets.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F34",
@@ -864,7 +898,14 @@
     "owner": "backend-agent",
     "version": 3,
     "lease": null,
-    "acceptance": "features/F41-achievement-system.md#verification-and-acceptance"
+    "acceptance": "features/F41-achievement-system.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "integration_tests": "done",
+      "unit_tests": "done"
+    }
   },
   {
     "id": "F42",
@@ -914,7 +955,14 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F43-friends-and-accountability.md#verification-and-acceptance"
+    "acceptance": "features/F43-friends-and-accountability.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "security": "done",
+      "frontend": "missing",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F44",
@@ -972,7 +1020,14 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F46-fitness-challenges.md#verification-and-acceptance"
+    "acceptance": "features/F46-fitness-challenges.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "security": "done",
+      "frontend": "missing",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F47",
@@ -996,7 +1051,15 @@
     "owner": "billing-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F47-subscription-management.md#verification-and-acceptance"
+    "acceptance": "features/F47-subscription-management.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "security": "done",
+      "integration": "blocked:B03",
+      "frontend": "partial",
+      "production_ready": "blocked:B03"
+    }
   },
   {
     "id": "F48",
@@ -1026,7 +1089,15 @@
     "owner": "backend-agent",
     "version": 3,
     "lease": null,
-    "acceptance": "features/F48-privacy-and-permission-center.md#verification-and-acceptance"
+    "acceptance": "features/F48-privacy-and-permission-center.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "done",
+      "security": "done",
+      "integration_tests": "done",
+      "unit_tests": "done"
+    }
   },
   {
     "id": "F49",

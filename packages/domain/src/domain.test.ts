@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consistency, localDate, nutritionTargets, readiness, recommendProgression, weekStart, type LoggedSet } from './index.js';
+import { compare, consistency, localDate, nutritionTargets, readiness, recommendProgression, validateResult, weekStart, type LoggedSet } from './index.js';
 
 const sets = (session: string, reps: number[], kg: number, rpe: number | null = 7): LoggedSet[] => reps.map((r) => ({ sessionId: session, weightKg: kg, reps: r, rpe }));
 const target = { repMin: 8, repMax: 12 };
@@ -95,5 +95,24 @@ describe('consistency (F42)', () => {
   it('breaks the streak after a missed full week', () => {
     const r = consistency({ completedAt: ['2026-03-03T10:00:00Z', '2026-03-05T10:00:00Z'], timeZone: 'UTC', weeklyTarget: 2, today: '2026-03-17T12:00:00Z', weeks: 4 });
     expect(r.streakWeeks).toBe(0);
+  });
+});
+
+describe('assessments (F30)', () => {
+  it('validates against protocol bounds and unknown codes', () => {
+    expect(validateResult({ protocol: 'pushup_max', value: 42 })).toEqual({ ok: true });
+    expect(validateResult({ protocol: 'pushup_max', value: 999 }).ok).toBe(false);
+    expect(validateResult({ protocol: 'burpee_test', value: 10 }).ok).toBe(false);
+  });
+  it('baseline on first result, compares same protocol only', () => {
+    const h = [{ protocol: 'pushup_max', value: 20 }, { protocol: 'plank_hold', value: 60 }, { protocol: 'pushup_max', value: 25 }];
+    expect(compare(h, 'pushup_max')).toMatchObject({ status: 'compared', delta: 5, improved: true });
+    expect(compare(h.slice(0, 1), 'pushup_max')).toEqual({ status: 'baseline', protocol: 'pushup_max', value: 20 });
+    expect(compare(h, 'sit_reach').status).toBe('invalid');
+  });
+  it('flags fatigued comparisons', () => {
+    const c = compare([{ protocol: 'plank_hold', value: 90 }, { protocol: 'plank_hold', value: 80, conditions: { fatigued: true } }], 'plank_hold');
+    expect(c).toMatchObject({ improved: false });
+    if (c.status === 'compared') expect(c.caveat).toMatch(/fatigued/i);
   });
 });

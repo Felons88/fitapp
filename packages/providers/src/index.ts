@@ -66,3 +66,17 @@ export class SandboxEmail implements EmailProvider {
     return { id: `snd-${randomUUID()}`, accepted: false };
   }
 }
+
+/** F39: wearable sync interfaces. Sandbox until provider OAuth (Health Connect/HealthKit/Garmin) credentials exist. */
+export type WearableSample = { kind: 'heart_rate' | 'sleep_hours' | 'hrv_ms' | 'resting_hr'; value: number; at: string; source: string };
+export interface WearableProvider {
+  status(): ProviderStatus;
+  authorize(userId: string): Promise<{ authorized: boolean; reason?: string }>;
+  pull(userId: string, since: string): Promise<WearableSample[]>;
+}
+export class SandboxWearable implements WearableProvider {
+  readonly samples: WearableSample[] = [];
+  status() { return SB('health-connect/healthkit/garmin'); }
+  async authorize(userId: string) { return userId ? { authorized: true } : { authorized: false, reason: 'missing user' }; }
+  async pull(_userId: string, since: string) { return this.samples.filter((s) => s.at > since); }
+}
