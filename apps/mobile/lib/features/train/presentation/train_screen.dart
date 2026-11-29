@@ -8,6 +8,7 @@ import '../../offline/sync.dart';
 import '../domain/rest_timer.dart';
 import '../domain/workout_draft.dart';
 import '../progression_service.dart';
+import '../rest_service.dart';
 import 'coach_suggestion_card.dart';
 
 /// Active session editor matching references/03-workout-tracker.png.
@@ -24,6 +25,7 @@ class TrainScreen extends StatefulWidget {
     this.pendingWorkouts,
     this.syncEngine,
     this.progression,
+    this.restCoach,
     this.workoutId,
     this.exerciseId,
   });
@@ -34,6 +36,10 @@ class TrainScreen extends StatefulWidget {
   /// F17 — when wired, a 'Coach suggestion' card asks the server for a
   /// bounded, advisory progression for [exerciseId]. Null hides the card.
   final ProgressionService? progression;
+
+  /// F08 — when wired, the rest bar offers an on-demand 'Coach rest' hint
+  /// (POST /v1/rest/suggest). Advisory only; 'Use' retargets the timer.
+  final RestCoachService? restCoach;
 
   /// Server ids for the session/exercise being edited. Until the workout API
   /// lands they default to fresh client UUIDs — replay paths stay stable.
@@ -48,6 +54,34 @@ class _TrainScreenState extends State<TrainScreen> {
   final _clock = Stopwatch()..start();
   late final RestTimer _rest = RestTimer(const Duration(seconds: 90), () => _clock.elapsed);
   Timer? _tick;
+  RestAdvice? _restAdvice;
+  bool _restLoading = false;
+
+  Future<void> _askRest() async {
+    final svc = widget.restCoach;
+    if (svc == null || _restLoading) return;
+    setState(() => _restLoading = true);
+    try {
+      final a = await svc.suggest(goal: 'strength', exerciseId: _exerciseId);
+      if (mounted) setState(() => _restAdvice = a);
+    } catch (_) {
+      if (mounted) setState(() => _restAdvice = null);
+    } finally {
+      if (mounted) setState(() => _restLoading = false);
+    }
+  }
+
+  void _useRestAdvice() {
+    final a = _restAdvice;
+    if (a == null) return;
+    _rest.retarget(Duration(seconds: a.recommendedSec));
+    _tick ??= Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (!mounted) return;
+      setState(() {});
+      if (!_rest.active && !_rest.isPaused) { _tick?.cancel(); _tick = null; }
+    });
+    setState(() {});
+  }
   ExerciseDraft _draft = ExerciseDraft(
     name: 'Bench Press',
     unit: WeightUnit.lb,
@@ -146,6 +180,13 @@ class _TrainScreenState extends State<TrainScreen> {
             ),
             const SizedBox(height: Rs.s2),
             _RestBar(timer: _rest, fmt: _fmt, onPause: () => setState(() => _rest.isPaused ? _rest.resume() : _rest.pause()), onSkip: () => setState(_rest.skip)),
+            if (widget.restCoach != null)
+              _RestHint(
+                advice: _restAdvice,
+                loading: _restLoading,
+                onAsk: _askRest,
+                onUse: _restAdvice == null ? null : _useRestAdvice,
+              ),
             if (_draft.canUndo) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () => _apply(_draft.undo()), icon: const Icon(Icons.undo), label: const Text('Undo last change'))),
           ]),
         ),
@@ -158,6 +199,34 @@ class _TrainScreenState extends State<TrainScreen> {
         CoachSuggestionCard(service: widget.progression, exerciseId: _exerciseId),
         const SizedBox(height: Rs.s4),
         const RsUnavailable(icon: Icons.videocam_outlined, title: 'AI Camera', subtitle: 'Unlocks per exercise after validation. Manual logging works now.'),
+      ]),
+    );
+  }
+}
+
+class _RestHint extends StatelessWidget {
+  const _RestHint({required this.advice, required this.loading, required this.onAsk, required this.onUse});
+  final RestAdvice? advice;
+  final bool loading;
+  final VoidCallback onAsk;
+  final VoidCallback? onUse;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: Rs.s2),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (advice != null)
+          Text('Coach rest: ${advice!.recommendedSec}s — ${advice!.rationale}',
+              style: const TextStyle(color: Rs.textSecondary, fontSize: 12)),
+        Row(children: [
+          TextButton.icon(
+            onPressed: loading ? null : onAsk,
+            icon: const Icon(Icons.psychology_outlined, size: 18),
+            label: Text(loading ? 'Asking…' : (advice == null ? 'Coach rest' : 'Ask again')),
+          ),
+          if (advice != null)
+            TextButton(onPressed: onUse, child: const Text('Use')),
+        ]),
       ]),
     );
   }

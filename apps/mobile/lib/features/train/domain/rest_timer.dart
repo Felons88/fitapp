@@ -1,7 +1,7 @@
 /// Rest countdown driven by an injected monotonic clock (architecture/04-mobile).
 class RestTimer {
   RestTimer(this.total, this._elapsed);
-  final Duration total;
+  Duration total;
   final Duration Function() _elapsed;
   Duration? _startedAt;
   Duration _base = Duration.zero;
@@ -11,6 +11,13 @@ class RestTimer {
     _startedAt = _elapsed();
     _paused = false;
     _base = total;
+  }
+
+  /// F08: retargets the countdown to a coach-suggested duration, then starts
+  /// (or restarts) it. Advisory only — the user triggers this, never the app.
+  void retarget(Duration next) {
+    total = next;
+    start();
   }
 
   void pause() {
