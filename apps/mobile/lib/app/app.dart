@@ -13,6 +13,9 @@ import '../features/library/library_screen.dart';
 import '../features/nutrition/nutrition_service.dart';
 import '../features/offline/pending_workout.dart';
 import '../features/offline/sync.dart';
+import '../features/photos/compare_screen.dart';
+import '../features/photos/photos_screen.dart';
+import '../features/photos/photos_service.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/progress/progress_service.dart';
@@ -54,6 +57,9 @@ GoRouter buildRouter({
   final nutrition = api == null ? null : NutritionService(api);
   final social = api == null ? null : SocialService(api);
   final notifyPrefs = api == null ? null : NotificationPrefsService(api);
+  // Photos needs the AuthClient too: RepSenseApi has no DELETE convenience, so
+  // the service sends its own authenticated DELETE (see PhotosService docs).
+  final photos = api == null ? null : PhotosService(api, auth: auth);
 
   return GoRouter(
       initialLocation: '/home',
@@ -71,7 +77,7 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -86,6 +92,8 @@ GoRouter buildRouter({
             ? const Scaffold(body: Center(child: Text('Nutrition requires a signed-in connection')))
             : NutritionScreen(service: nutrition)),
         GoRoute(path: '/history', builder: (c, s) => HistoryScreen(service: history)),
+        GoRoute(path: '/photos', builder: (c, s) => PhotosScreen(service: photos)),
+        GoRoute(path: '/photos/compare', builder: (c, s) => PhotoCompareScreen(service: photos)),
       ],
     );
 }

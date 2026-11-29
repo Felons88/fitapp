@@ -16,6 +16,8 @@ import '../history/history_service.dart';
 import '../library/catalog_service.dart';
 import '../nutrition/nutrition_screen.dart';
 import '../nutrition/nutrition_service.dart';
+import '../photos/photos_screen.dart';
+import '../photos/photos_service.dart';
 import '../social/social_screen.dart';
 import '../social/social_service.dart';
 import 'achievements_screen.dart';
@@ -43,6 +45,7 @@ class ProgressScreen extends StatefulWidget {
     this.history,
     this.nutrition,
     this.social,
+    this.photos,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -53,6 +56,9 @@ class ProgressScreen extends StatefulWidget {
 
   /// Feeds the pushed Social route; null in bare test shells.
   final SocialService? social;
+
+  /// Feeds the pushed Progress photos route (F25); null in bare test shells.
+  final PhotosService? photos;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -147,6 +153,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => AchievementsScreen(service: service)));
   }
 
+  void _openPhotos() {
+    final service = widget.photos;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => PhotosScreen(service: service)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -218,9 +231,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ),
                 ),
             ]),
+          if (widget.photos != null)
+            Row(children: [
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.photo_library_outlined,
+                  label: 'Progress photos',
+                  onTap: _openPhotos,
+                ),
+              ),
+            ]),
           if (widget.nutrition != null ||
               widget.history != null ||
               widget.social != null ||
+              widget.photos != null ||
               widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),

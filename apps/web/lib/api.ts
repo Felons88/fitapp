@@ -400,3 +400,141 @@ export function revokeNotificationDevice(token: string, deviceToken: string, opt
 export function getNotificationFeed(token: string, opts: Partial<ApiFetchOptions> = {}) {
   return apiFetch<NotificationFeed>("/v1/notifications", { ...opts, token });
 }
+
+// ---- Administration center (F50; mirrors contracts/src/admin.ts) ----
+
+/** Mirrors `AppRole` in packages/contracts/src/admin.ts. */
+export const APP_ROLES = ["member", "trainer", "admin", "support"] as const;
+export type AppRole = (typeof APP_ROLES)[number];
+
+export function isAppRole(value: unknown): value is AppRole {
+  return typeof value === "string" && (APP_ROLES as readonly string[]).includes(value);
+}
+
+/** Mirrors `AdminUser` — operational fields only (the API never returns photos, measurements or food data). */
+export type AdminUser = {
+  id: string;
+  email: string;
+  created_at: string;
+  tier: string;
+};
+
+/** Mirrors `AdminUserList` — the envelope `data` of GET /v1/admin/users. */
+export type AdminUserList = {
+  users: AdminUser[];
+  total: number;
+  page: number;
+  page_size: number;
+};
+
+/** Mirrors `AdminUserDetail` — the envelope `data` of GET /v1/admin/users/:id. */
+export type AdminUserDetail = {
+  id: string;
+  email: string;
+  created_at: string;
+  roles: AppRole[];
+  profile: { display_name: string | null; unit_system: string } | null;
+  entitlement: { tier: string; source: string; expires_at: string | null } | null;
+  deletion: { status: string; requested_at: string; completed_at: string | null } | null;
+};
+
+/** Mirrors `AdminAuditEntry` — one row of GET /v1/admin/audit-log (a bare array, newest first). */
+export type AdminAuditEntry = {
+  id: number;
+  actor_id: string | null;
+  action: string;
+  target: string | null;
+  detail: Record<string, unknown>;
+  created_at: string;
+};
+
+/** Mirrors `AdminDeletion` — one row of GET /v1/admin/deletions (a bare array, newest first). */
+export type AdminDeletion = {
+  id: string;
+  owner_id: string;
+  status: string;
+  requested_at: string;
+  completed_at: string | null;
+};
+
+/** Mirrors `AdminStats` — live counts, never projections or estimates. */
+export type AdminStats = {
+  users_total: number;
+  users_by_tier: Record<string, number>;
+  workouts_last_30d: number;
+};
+
+/** Mirrors `AdminRoleResult` — the envelope `data` of POST /v1/admin/users/:id/role. */
+export type AdminRoleResult = {
+  user_id: string;
+  roles: AppRole[];
+};
+
+/** Fixed page size for the admin user table (the API allows 1–100). */
+export const ADMIN_USERS_PAGE_SIZE = 25;
+
+/** Rows rendered per audit-log page; the API accepts `limit` 1–200 and returns the newest rows. */
+export const ADMIN_AUDIT_PAGE_SIZE = 50;
+export const ADMIN_AUDIT_MAX_LIMIT = 200;
+
+/**
+ * Normalizes a `?page=` search param into a 1-based integer page.
+ * Non-numeric, fractional and non-positive input all fall back to page 1.
+ */
+export function parseAdminPage(raw: string | string[] | undefined): number {
+  const s = Array.isArray(raw) ? raw[0] : raw;
+  const n = typeof s === "string" ? Number(s) : NaN;
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+/**
+ * The audit endpoint only takes `limit` (capped at 200) and returns the newest
+ * rows, so page N fetches `N * page_size` rows and renders the last slice.
+ * `limit` is capped at ADMIN_AUDIT_MAX_LIMIT, which bounds the reachable pages.
+ */
+export function auditWindowForPage(page: number): { limit: number; offset: number } {
+  const p = Number.isInteger(page) && page >= 1 ? page : 1;
+  return { limit: Math.min(p * ADMIN_AUDIT_PAGE_SIZE, ADMIN_AUDIT_MAX_LIMIT), offset: (p - 1) * ADMIN_AUDIT_PAGE_SIZE };
+}
+
+/** True when an ApiError means the caller is not an authorized admin (missing/expired token or no admin role). */
+export function isAdminAccessDenied(e: unknown): e is ApiError {
+  return e instanceof ApiError && (e.status === 401 || e.status === 403);
+}
+
+export function getAdminStats(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<AdminStats>("/v1/admin/stats", { ...opts, token });
+}
+
+export function listAdminUsers(token: string, page: number, opts: Partial<ApiFetchOptions> = {}) {
+  const p = Number.isInteger(page) && page >= 1 ? page : 1;
+  return apiFetch<AdminUserList>(`/v1/admin/users?page=${p}&page_size=${ADMIN_USERS_PAGE_SIZE}`, { ...opts, token });
+}
+
+export function getAdminUser(token: string, userId: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<AdminUserDetail>(`/v1/admin/users/${encodeURIComponent(userId)}`, { ...opts, token });
+}
+
+export function listAdminAuditLog(token: string, limit: number, opts: Partial<ApiFetchOptions> = {}) {
+  const l = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), ADMIN_AUDIT_MAX_LIMIT) : ADMIN_AUDIT_PAGE_SIZE;
+  return apiFetch<AdminAuditEntry[]>(`/v1/admin/audit-log?limit=${l}`, { ...opts, token });
+}
+
+export function listAdminDeletions(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<AdminDeletion[]>("/v1/admin/deletions", { ...opts, token });
+}
+
+/**
+ * POST /v1/admin/users/:id/role — grants `role` ('member' revokes all roles).
+ * The API requires a recent sign-in (401 `unauthenticated` when stale) and
+ * refuses to demote the last admin (409 `conflict`). Audited server-side.
+ */
+export function setAdminUserRole(token: string, userId: string, role: AppRole, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<AdminRoleResult>(`/v1/admin/users/${encodeURIComponent(userId)}/role`, {
+    ...opts,
+    token,
+    method: "POST",
+    body: { role },
+    idempotencyKey,
+  });
+}
