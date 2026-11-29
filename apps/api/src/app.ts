@@ -17,6 +17,9 @@ import { registerSocialRoutes } from './routes-social.js';
 import { registerTrainingRoutes } from './routes-training.js';
 import { registerNotifyRoutes } from './routes-notify.js';
 import { registerBodyRoutes } from './routes-body.js';
+import { registerCalendarRoutes } from './routes-calendar.js';
+import { registerAdminRoutes } from './routes-admin.js';
+import { registerGenerateRoutes } from './routes-generate.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
 export type AppDeps = { pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number };
@@ -149,6 +152,9 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
   registerTrainingRoutes(ctx);
   registerNotifyRoutes(ctx);
   registerBodyRoutes(ctx);
+  registerCalendarRoutes(ctx);
+  registerAdminRoutes(ctx);
+  registerGenerateRoutes(ctx);
 
   return app;
 }

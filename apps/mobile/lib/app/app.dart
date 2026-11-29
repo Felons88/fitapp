@@ -16,7 +16,13 @@ import '../features/offline/sync.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/progress/progress_service.dart';
+import '../features/nutrition/nutrition_screen.dart';
+import '../features/history/history_screen.dart';
+import '../features/progress/achievements_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/settings/settings_service.dart';
+import '../features/social/challenges_screen.dart';
+import '../features/social/social_screen.dart';
 import '../features/social/social_service.dart';
 import '../features/train/presentation/train_screen.dart';
 
@@ -69,6 +75,17 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
+        // Deep-linkable routes (repsense://<path> and https://app.repsense.ai/<path>).
+        // These mirror the push routes used inside the shell so a link lands on the
+        // same screen a user would reach via in-app navigation.
+        GoRoute(path: '/social', builder: (c, s) => SocialScreen(service: social)),
+        GoRoute(path: '/challenges', builder: (c, s) => ChallengesScreen(service: social)),
+        GoRoute(path: '/achievements', builder: (c, s) => AchievementsScreen(service: progress)),
+        GoRoute(path: '/settings', builder: (c, s) => SettingsScreen(service: notifyPrefs, auth: auth)),
+        GoRoute(path: '/nutrition', builder: (c, s) => nutrition == null
+            ? const Scaffold(body: Center(child: Text('Nutrition requires a signed-in connection')))
+            : NutritionScreen(service: nutrition)),
+        GoRoute(path: '/history', builder: (c, s) => HistoryScreen(service: history)),
       ],
     );
 }

@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMIDREPLACE.ai.repsense.app"],
+        "components": [
+          { "/": "/workout/*" },
+          { "/": "/challenge/*" },
+          { "/": "/achievements" }
+        ]
+      }
+    ]
+  }
+}
