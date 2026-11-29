@@ -805,16 +805,26 @@
     "id": "F41",
     "title": "Achievement system",
     "spec": "features/F41-achievement-system.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F21"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "apps/worker test/achievements.test.ts",
+        "result": "4 tests: first_workout/PR via outbox event, volume+count rules, streak gate, achievement.earned emitted; idempotent replay",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "no notification delivery (F44 pending)",
+      "no UI badge screen"
+    ],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F41-achievement-system.md#verification-and-acceptance"
   },

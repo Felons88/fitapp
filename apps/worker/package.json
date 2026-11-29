@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@repsense/contracts": "workspace:^",
+    "@repsense/domain": "workspace:^",
     "pg": "^8.23.1",
     "pino": "^10.4.0"
   },

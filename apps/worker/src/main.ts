@@ -1,13 +1,14 @@
 import pg from 'pg';
 import pino from 'pino';
 import { parseEnv } from '@repsense/contracts';
+import { achievementConsumers } from './achievements.js';
 import { deletionConsumer } from './deletion.js';
 import { runOnce } from './outbox.js';
 
 const env = parseEnv(process.env);
 const log = pino({ level: env.LOG_LEVEL });
 const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 4 });
-const consumers = [deletionConsumer()];
+const consumers = [deletionConsumer(), ...achievementConsumers];
 
 let stop = false;
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { stop = true; });

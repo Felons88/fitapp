@@ -125,4 +125,14 @@ export function registerExtraRoutes({ app, pool, authenticate, recentAuthAgeSeco
     });
     return reply.status(out.status).send(out.body);
   });
+
+  // F41: read-only achievements (unlocking happens only in the worker on outbox events).
+  app.get('/v1/achievements', async (req) => {
+    const userId = await authenticate(req);
+    const r = await withUser(pool, userId, async (c) => ({
+      earned: (await c.query('select code, earned_at from public.user_achievements order by earned_at')).rows,
+      available: (await c.query('select code, name, description, category from public.achievements where published order by code')).rows,
+    }));
+    return wrap(req, r, 0);
+  });
 }

@@ -103,6 +103,9 @@ importers:
       '@repsense/contracts':
         specifier: workspace:^
         version: link:../../packages/contracts
+      '@repsense/domain':
+        specifier: workspace:^
+        version: link:../../packages/domain
       pg:
         specifier: ^8.23.1
         version: 8.23.1
