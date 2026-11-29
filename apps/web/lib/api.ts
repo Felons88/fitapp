@@ -687,3 +687,417 @@ export function endMyTrainerLink(token: string, linkId: string, idempotencyKey: 
     idempotencyKey,
   });
 }
+
+// ---- Exercise catalog (F13; mirrors contracts/src/catalog.ts) ----
+
+/** Mirrors `Exercise` — published catalog rows; the same read policy applies to every caller. */
+export type ExerciseSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  pattern: string;
+  equipment: string[];
+  difficulty: "beginner" | "intermediate" | "advanced";
+  instructions: string;
+  camera_tracking_status: "unsupported" | "research" | "validated";
+  muscles: { muscle: string; role: "primary" | "secondary" }[];
+};
+
+/** The catalog endpoint accepts limit 1–100 (contract `ExerciseQuery`). */
+export const EXERCISES_PAGE_LIMIT = 100;
+
+/** GET /v1/exercises — the published exercise catalog, name-sorted. Used to label analytics selectors. */
+export function listExercises(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ExerciseSummary[]>(`/v1/exercises?limit=${EXERCISES_PAGE_LIMIT}`, { ...opts, token });
+}
+
+// ---- Weekly reports (F29; mirrors contracts/src/reports.ts + routes-reports.ts) ----
+
+/** Mirrors `ReportSource`: 'deterministic' reports have metrics only — `narrative` stays null. */
+export const REPORT_SOURCES = ["deterministic", "ai_assisted"] as const;
+export type ReportSource = (typeof REPORT_SOURCES)[number];
+
+/** Mirrors `TopExercise` — one row of `WeeklyMetrics.top_exercises`. */
+export type TopExercise = {
+  exercise_id: string;
+  name: string;
+  sets: number;
+  reps: number;
+  volume_kg: number;
+};
+
+/** Mirrors `WeeklyMetrics` — every field is a real aggregation over the caller's logged sets. */
+export type WeeklyMetrics = {
+  week_start: string;
+  workouts: number;
+  sets: number;
+  reps: number;
+  volume_kg: number;
+  streak_weeks: number;
+  pr_count: number;
+  top_exercises: TopExercise[];
+};
+
+/**
+ * Mirrors `WeeklyReport`. `narrative` is null until an AI-assisted pipeline
+ * writes one — clients render metrics-only and say so rather than fabricating text.
+ */
+export type WeeklyReport = {
+  id: string;
+  owner_id: string;
+  /** ISO week Monday, YYYY-MM-DD. */
+  week_start: string;
+  metrics: WeeklyMetrics;
+  narrative: string | null;
+  source: ReportSource;
+  generated_at: string;
+  version: number;
+};
+
+/** Default page size for the report list; the API accepts limit 1–50. */
+export const WEEKLY_REPORTS_PAGE_SIZE = 20;
+export const WEEKLY_REPORTS_MAX_LIMIT = 50;
+
+/** GET /v1/reports/weekly — the caller's reports, newest week first. */
+export function listWeeklyReports(
+  token: string,
+  args: { limit?: number; offset?: number } = {},
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  const limit = Number.isInteger(args.limit) ? Math.min(Math.max(args.limit as number, 1), WEEKLY_REPORTS_MAX_LIMIT) : WEEKLY_REPORTS_PAGE_SIZE;
+  const offset = Number.isInteger(args.offset) && (args.offset as number) >= 0 ? (args.offset as number) : 0;
+  return apiFetch<WeeklyReport[]>(`/v1/reports/weekly?limit=${limit}&offset=${offset}`, { ...opts, token });
+}
+
+/**
+ * GET /v1/reports/weekly/:weekStart — a single report. The API normalizes the
+ * param to its ISO week Monday, so any date inside the week resolves the same row.
+ */
+export function getWeeklyReport(token: string, weekStart: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<WeeklyReport>(`/v1/reports/weekly/${encodeURIComponent(weekStart)}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/reports/weekly/generate — deterministic generation for the last
+ * completed ISO week (or `weekStart` for a specific completed week). No AI
+ * credentials exist in this environment, so `narrative` stays null rather than
+ * fabricating text.
+ */
+export function generateWeeklyReport(token: string, weekStart: string | undefined, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<WeeklyReport>("/v1/reports/weekly/generate", {
+    ...opts,
+    token,
+    method: "POST",
+    body: weekStart === undefined ? {} : { week_start: weekStart },
+    idempotencyKey,
+  });
+}
+
+// ---- Private journal (F45; mirrors routes-journal.ts) ----
+
+/** Mirrors the `entry_kind` enum on the journal create contract. */
+export const JOURNAL_ENTRY_KINDS = ["written", "dictated"] as const;
+export type JournalEntryKind = (typeof JOURNAL_ENTRY_KINDS)[number];
+
+export function isJournalEntryKind(value: unknown): value is JournalEntryKind {
+  return typeof value === "string" && (JOURNAL_ENTRY_KINDS as readonly string[]).includes(value);
+}
+
+/**
+ * Mirrors the journal rowOut projection. `ai_summary` stays null until a
+ * consented summarizer exists — the sandbox path stamps
+ * `ai_summary_source: 'sandbox'`, never 'ai_assisted'.
+ */
+export type JournalEntry = {
+  id: string;
+  local_date: string;
+  body: string;
+  entry_kind: JournalEntryKind;
+  ai_summary: string | null;
+  ai_summary_source: string | null;
+  created_at: string;
+  updated_at: string;
+  version: number;
+};
+
+/** Envelope `data` of GET /v1/journal. */
+export type JournalList = { entries: JournalEntry[] };
+
+/** Journal list defaults: the API defaults limit to 50 and caps it at 200. */
+export const JOURNAL_PAGE_SIZE = 50;
+export const JOURNAL_MAX_LIMIT = 200;
+export const JOURNAL_BODY_MAX = 10_000;
+
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_RE = /^\d{4}-\d{2}$/;
+
+/**
+ * Strict YYYY-MM-DD check: unlike `Date.parse`, this rejects rolled-over
+ * dates like 2026-02-31. Matches the journal/calendar DateOnly fields.
+ */
+export function isDateOnly(value: unknown): value is string {
+  if (typeof value !== "string" || !DATE_ONLY_RE.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number) as [number, number, number];
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+/** Validates a journal body against the create/patch contract (1–10,000 chars, trimmed). */
+export function parseJournalBody(raw: unknown): { ok: true; value: string } | { ok: false; message: string } {
+  const body = typeof raw === "string" ? raw.trim() : "";
+  if (body.length < 1 || body.length > JOURNAL_BODY_MAX) {
+    return { ok: false, message: `Entry text must be 1–${JOURNAL_BODY_MAX.toLocaleString()} characters.` };
+  }
+  return { ok: true, value: body };
+}
+
+export type JournalEntryInput = { local_date: string; body: string; entry_kind: JournalEntryKind };
+
+/**
+ * Validates client-controlled journal create input against the CreateEntry
+ * contract (local_date YYYY-MM-DD, body 1–10,000, entry_kind written|dictated).
+ * `entry_kind` defaults to 'written' like the API schema.
+ */
+export function parseJournalEntryInput(raw: unknown): { ok: true; value: JournalEntryInput } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (!isDateOnly(r.local_date)) {
+    return { ok: false, message: "Entry date must be a valid calendar date (YYYY-MM-DD)." };
+  }
+  const body = parseJournalBody(r.body);
+  if (!body.ok) return body;
+  const kind = r.entry_kind === undefined ? "written" : r.entry_kind;
+  if (!isJournalEntryKind(kind)) {
+    return { ok: false, message: "Entry kind must be 'written' or 'dictated'." };
+  }
+  return { ok: true, value: { local_date: r.local_date, body: body.value, entry_kind: kind } };
+}
+
+/** GET /v1/journal — the caller's entries, newest local_date first. */
+export function listJournalEntries(
+  token: string,
+  args: { limit?: number; offset?: number } = {},
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  const limit = Number.isInteger(args.limit) ? Math.min(Math.max(args.limit as number, 1), JOURNAL_MAX_LIMIT) : JOURNAL_PAGE_SIZE;
+  const offset = Number.isInteger(args.offset) && (args.offset as number) >= 0 ? (args.offset as number) : 0;
+  return apiFetch<JournalList>(`/v1/journal?limit=${limit}&offset=${offset}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/journal — creates a private entry. `entry.id` is the client-generated
+ * row id and `idempotencyKey` the operation id: a retry replays the stored
+ * response instead of inserting twice.
+ */
+export function createJournalEntry(token: string, entry: { id: string } & JournalEntryInput, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<JournalEntry>("/v1/journal", {
+    ...opts,
+    token,
+    method: "POST",
+    body: { id: entry.id, local_date: entry.local_date, body: entry.body, entry_kind: entry.entry_kind },
+    idempotencyKey,
+  });
+}
+
+/**
+ * PATCH /v1/journal/:id — replaces the entry body, guarded by If-Match
+ * (`"N"`, the row version last read). A stale version returns 409 `conflict`.
+ */
+export function updateJournalEntry(token: string, entryId: string, body: string, ifMatchVersion: number, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<JournalEntry>(`/v1/journal/${encodeURIComponent(entryId)}`, {
+    ...opts,
+    token,
+    method: "PATCH",
+    body: { body },
+    ifMatch: ifMatchVersion,
+  });
+}
+
+/** DELETE /v1/journal/:id — removes the entry, guarded by If-Match. */
+export function deleteJournalEntry(token: string, entryId: string, ifMatchVersion: number, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<{ id: string; deleted: true }>(`/v1/journal/${encodeURIComponent(entryId)}`, {
+    ...opts,
+    token,
+    method: "DELETE",
+    ifMatch: ifMatchVersion,
+  });
+}
+
+// ---- Workout calendar (F18; mirrors contracts/src/calendar.ts + routes-calendar.ts) ----
+
+/** Mirrors `ScheduledStatus`. Only 'planned' entries accept changes — the rest are immutable server-side. */
+export const SCHEDULED_STATUSES = ["planned", "completed", "skipped", "rescheduled"] as const;
+export type ScheduledStatus = (typeof SCHEDULED_STATUSES)[number];
+
+/** Mirrors `ScheduledTransition` — the only transitions allowed out of 'planned'. */
+export const SCHEDULED_TRANSITIONS = ["completed", "skipped", "rescheduled"] as const;
+export type ScheduledTransition = (typeof SCHEDULED_TRANSITIONS)[number];
+
+export function isScheduledStatus(value: unknown): value is ScheduledStatus {
+  return typeof value === "string" && (SCHEDULED_STATUSES as readonly string[]).includes(value);
+}
+
+/** Mirrors `ScheduledSession`. */
+export type ScheduledSession = {
+  id: string;
+  owner_id: string;
+  plan_id: string | null;
+  workout_session_id: string | null;
+  local_date: string;
+  title: string;
+  status: ScheduledStatus;
+  reminder_minutes_before: number | null;
+  version: number;
+};
+
+/** Mirrors the workout projection inside `CalendarMonth` (routes-calendar.ts workoutOut). */
+export type CalendarWorkout = {
+  id: string;
+  owner_id: string;
+  title: string;
+  status: string;
+  started_at: string;
+  ended_at: string | null;
+  version: number;
+};
+
+/** Mirrors `CalendarMonth` — the envelope `data` of GET /v1/calendar?month=YYYY-MM. */
+export type CalendarMonth = {
+  month: string;
+  scheduled: ScheduledSession[];
+  workouts: CalendarWorkout[];
+};
+
+/** Body shape of PATCH /v1/calendar/:id (contract `PatchScheduledSession`; at least one field). */
+export type ScheduledSessionPatch = {
+  title?: string;
+  local_date?: string;
+  reminder_minutes_before?: number | null;
+  status?: ScheduledTransition;
+  workout_session_id?: string;
+};
+
+/** True for a real YYYY-MM month (months 01–12). */
+export function isCalendarMonth(value: unknown): value is string {
+  if (typeof value !== "string" || !MONTH_RE.test(value)) return false;
+  const m = Number(value.slice(5));
+  return m >= 1 && m <= 12;
+}
+
+/**
+ * Normalizes a `?month=` search param to YYYY-MM. Arrays take the first value;
+ * anything malformed returns null so the caller can fall back to the current month.
+ */
+export function parseCalendarMonth(raw: string | string[] | undefined): string | null {
+  const s = Array.isArray(raw) ? raw[0] : raw;
+  return isCalendarMonth(s) ? s : null;
+}
+
+/** Shifts a YYYY-MM month by `delta` months (negative = earlier). Caller passes a validated month. */
+export function shiftCalendarMonth(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export type ScheduleSessionInput = { local_date: string; title: string };
+
+/** Validates schedule-form input against `ScheduleSession` (title 1–120 trimmed, local_date strict). */
+export function parseScheduleInput(raw: unknown): { ok: true; value: ScheduleSessionInput } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const title = typeof r.title === "string" ? r.title.trim() : "";
+  if (title.length < 1 || title.length > 120) {
+    return { ok: false, message: "Title must be 1–120 characters." };
+  }
+  if (!isDateOnly(r.local_date)) {
+    return { ok: false, message: "Pick a valid calendar date." };
+  }
+  return { ok: true, value: { local_date: r.local_date, title } };
+}
+
+/** GET /v1/calendar?month=YYYY-MM — planned entries plus real workouts for one month window. */
+export function getCalendarMonth(token: string, month: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<CalendarMonth>(`/v1/calendar?month=${encodeURIComponent(month)}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/calendar/schedule — creates a 'planned' entry. `session.id` is the
+ * client-generated row id and `idempotencyKey` the operation id, so a retry
+ * replays the stored response instead of scheduling twice.
+ */
+export function scheduleCalendarSession(token: string, session: { id: string } & ScheduleSessionInput, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ScheduledSession>("/v1/calendar/schedule", {
+    ...opts,
+    token,
+    method: "POST",
+    body: { id: session.id, local_date: session.local_date, title: session.title },
+    idempotencyKey,
+  });
+}
+
+/**
+ * PATCH /v1/calendar/:id — transitions or edits a 'planned' entry, guarded by
+ * If-Match. The API rejects changes to non-planned entries with 409 `conflict`
+ * and requires `local_date` for 'rescheduled' / `workout_session_id` for 'completed'.
+ */
+export function patchCalendarSession(token: string, sessionId: string, patch: ScheduledSessionPatch, ifMatchVersion: number, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ScheduledSession>(`/v1/calendar/${encodeURIComponent(sessionId)}`, {
+    ...opts,
+    token,
+    method: "PATCH",
+    body: patch,
+    ifMatch: ifMatchVersion,
+  });
+}
+
+/** DELETE /v1/calendar/:id — removes a 'planned' entry, guarded by If-Match. */
+export function deleteCalendarSession(token: string, sessionId: string, ifMatchVersion: number, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<{ id: string; deleted: true }>(`/v1/calendar/${encodeURIComponent(sessionId)}`, {
+    ...opts,
+    token,
+    method: "DELETE",
+    ifMatch: ifMatchVersion,
+  });
+}
+
+// ---- Analytics (F23/F24; mirrors routes-insights.ts → domain analytics.ts) ----
+
+/** Mirrors `ProgressPoint` — best-set e1RM for one session date. `e1rm` is an Epley estimate, not a measured max. */
+export type ProgressPoint = {
+  date: string;
+  e1rm: number;
+  bestWeightKg: number;
+  reps: number;
+};
+
+/** Envelope `data` of GET /v1/analytics/progression. */
+export type ProgressionResult = {
+  exercise_id: string;
+  points: ProgressPoint[];
+  unit: "kg";
+};
+
+/** Mirrors `VolumeBucket` — one ISO week of kg-normalized volume for one exercise. */
+export type VolumeBucket = {
+  weekStart: string;
+  exerciseId: string;
+  sets: number;
+  totalReps: number;
+  volumeKg: number;
+};
+
+/** Envelope `data` of GET /v1/analytics/volume. */
+export type VolumeResult = {
+  weeks: VolumeBucket[];
+  unit: "kg";
+};
+
+/** GET /v1/analytics/progression?exercise_id=uuid — per-exercise e1RM series from confirmed sets. */
+export function getProgression(token: string, exerciseId: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ProgressionResult>(`/v1/analytics/progression?exercise_id=${encodeURIComponent(exerciseId)}`, { ...opts, token });
+}
+
+/** GET /v1/analytics/volume — weekly volume buckets per exercise; `exerciseId` narrows to one exercise. */
+export function getVolumeAnalytics(token: string, exerciseId?: string, opts: Partial<ApiFetchOptions> = {}) {
+  const q = exerciseId ? `?exercise_id=${encodeURIComponent(exerciseId)}` : "";
+  return apiFetch<VolumeResult>(`/v1/analytics/volume${q}`, { ...opts, token });
+}

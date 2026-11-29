@@ -1,7 +1,16 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
-import { ApiError } from "@/lib/api";
+import {
+  ApiError,
+  getProgression,
+  getVolumeAnalytics,
+  isUuid,
+  listExercises,
+  type ExerciseSummary,
+  type ProgressionResult,
+  type VolumeResult,
+} from "@/lib/api";
 import {
   getProgress,
   getStreak,
@@ -157,25 +166,159 @@ function AchievementList({ achievements }: { achievements: Achievements }) {
   );
 }
 
-async function ProgressData() {
+/** Rows of the volume table shown at once — newest weeks last, capped for readability. */
+const VOLUME_ROWS_SHOWN = 30;
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function firstParam(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+function exerciseLabel(id: string, names: Map<string, string>): string {
+  return names.get(id) ?? id.slice(0, 8);
+}
+
+/** No-JS-friendly GET form: choosing an exercise reloads the page with ?exercise_id=. */
+function ExerciseSelector({
+  exercises,
+  selected,
+}: {
+  exercises: ExerciseSummary[];
+  selected: string | undefined;
+}) {
+  return (
+    <form method="get" action="/app/progress" className="mt-3 flex flex-wrap items-center gap-2">
+      <label htmlFor="exercise-select" className="text-xs font-bold text-muted">
+        Exercise
+      </label>
+      <select
+        id="exercise-select"
+        name="exercise_id"
+        defaultValue={selected ?? ""}
+        className="rounded-lg border border-white/15 bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+      >
+        <option value="">Choose an exercise…</option>
+        {exercises.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.name}
+          </option>
+        ))}
+      </select>
+      <button
+        type="submit"
+        className="rounded-lg border border-lime/50 px-3 py-2 text-xs font-bold text-lime transition-colors hover:bg-lime/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+      >
+        View
+      </button>
+    </form>
+  );
+}
+
+function E1rmTable({ result, name }: { result: ProgressionResult; name: string }) {
+  if (result.points.length === 0) {
+    return <p className="mt-3 text-sm text-muted">No weighted sets logged for {name} yet — the estimate appears once you log sets.</p>;
+  }
+  return (
+    <>
+      <table className="mt-3 w-full text-sm">
+        <thead>
+          <tr className="border-b border-white/10 text-left text-xs uppercase tracking-widest text-muted">
+            <th scope="col" className="py-2 pr-4 font-medium">Date</th>
+            <th scope="col" className="py-2 pr-4 font-medium">est. 1RM</th>
+            <th scope="col" className="py-2 pr-4 font-medium">Best weight</th>
+            <th scope="col" className="py-2 font-medium">Reps</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.points.map((p) => (
+            <tr key={p.date} className="border-b border-white/5">
+              <td className="py-2 pr-4 text-muted">{p.date}</td>
+              <td className="py-2 pr-4 font-bold tabular-nums">{p.e1rm.toFixed(1)} kg est.</td>
+              <td className="py-2 pr-4 tabular-nums">{p.bestWeightKg.toFixed(1)} kg</td>
+              <td className="py-2 tabular-nums">{p.reps}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-muted">
+        est. 1RM — an Epley estimate from your best logged set each day, not a measured max.
+      </p>
+    </>
+  );
+}
+
+function VolumeTable({ result, names }: { result: VolumeResult; names: Map<string, string> }) {
+  if (result.weeks.length === 0) {
+    return <p className="mt-3 text-sm text-muted">No volume logged yet — weighted sets will build this table.</p>;
+  }
+  const rows = result.weeks.slice(-VOLUME_ROWS_SHOWN);
+  return (
+    <>
+      {result.weeks.length > VOLUME_ROWS_SHOWN && (
+        <p className="mt-2 text-xs text-muted">Showing the latest {VOLUME_ROWS_SHOWN} weekly buckets.</p>
+      )}
+      <table className="mt-3 w-full text-sm">
+        <thead>
+          <tr className="border-b border-white/10 text-left text-xs uppercase tracking-widest text-muted">
+            <th scope="col" className="py-2 pr-4 font-medium">Week of</th>
+            <th scope="col" className="py-2 pr-4 font-medium">Exercise</th>
+            <th scope="col" className="py-2 pr-4 font-medium">Sets</th>
+            <th scope="col" className="py-2 pr-4 font-medium">Reps</th>
+            <th scope="col" className="py-2 font-medium">Volume</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((w) => (
+            <tr key={`${w.weekStart}-${w.exerciseId}`} className="border-b border-white/5">
+              <td className="py-2 pr-4 text-muted">{w.weekStart}</td>
+              <td className="max-w-40 truncate py-2 pr-4 font-bold" title={exerciseLabel(w.exerciseId, names)}>
+                {exerciseLabel(w.exerciseId, names)}
+              </td>
+              <td className="py-2 pr-4 tabular-nums">{w.sets}</td>
+              <td className="py-2 pr-4 tabular-nums">{w.totalReps}</td>
+              <td className="py-2 tabular-nums">{w.volumeKg.toLocaleString()} {result.unit}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+async function ProgressData({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const rawExercise = firstParam(sp.exercise_id);
+  const exerciseId = isUuid(rawExercise) ? rawExercise : undefined;
+
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return <SignInRequired />;
 
-  const [streak, progress, achievements] = await Promise.all([
+  const [streak, progress, achievements, exercises, progression, volume] = await Promise.all([
     settled(getStreak(token).then((r) => r.data)),
     settled(getProgress(token, 12).then((r) => r.data)),
     settled(listAchievements(token).then((r) => r.data)),
+    settled(listExercises(token).then((r) => r.data)),
+    exerciseId ? settled(getProgression(token, exerciseId).then((r) => r.data)) : Promise.resolve(null),
+    settled(getVolumeAnalytics(token, exerciseId).then((r) => r.data)),
   ]);
 
-  if (!streak.ok && !progress.ok && !achievements.ok) {
-    const first = streak.e;
-    if (first instanceof ApiError && first.status === 401) return <SignInRequired />;
-    return <ApiDown message={first instanceof ApiError ? first.message : "The RepSense service could not be reached."} />;
+  if (!streak.ok && !progress.ok && !achievements.ok && !volume.ok) {
+    const firstErr = ([streak, progress, achievements, volume].find((r) => !r.ok) as { e: unknown } | undefined)?.e;
+    if (firstErr instanceof ApiError && firstErr.status === 401) return <SignInRequired />;
+    return <ApiDown message={firstErr instanceof ApiError ? firstErr.message : "The RepSense service could not be reached."} />;
   }
 
   const s: Streak | null = streak.ok ? streak.v : null;
   const p: Progress | null = progress.ok ? progress.v : null;
   const a: Achievements | null = achievements.ok ? achievements.v : null;
+  const ex: ExerciseSummary[] | null = exercises.ok ? exercises.v : null;
+  const prog: ProgressionResult | null = progression && progression.ok ? progression.v : null;
+  const progFailed = progression !== null && !progression.ok;
+  const vol: VolumeResult | null = volume.ok ? volume.v : null;
+
+  const names = new Map<string, string>((ex ?? []).map((e) => [e.id, e.name]));
+  const selectedName = exerciseId ? exerciseLabel(exerciseId, names) : null;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -231,11 +374,35 @@ async function ProgressData() {
         </h2>
         {a ? <AchievementList achievements={a} /> : <CardError />}
       </section>
+
+      <section aria-labelledby="e1rm-heading" className={cardClass}>
+        <h2 id="e1rm-heading" className="text-xs font-bold uppercase tracking-widest text-muted">
+          Estimated 1RM progression
+        </h2>
+        {ex === null ? <CardError /> : <ExerciseSelector exercises={ex} selected={exerciseId} />}
+        {selectedName === null ? (
+          <p className="mt-3 text-sm text-muted">Pick an exercise to see its estimated 1RM curve.</p>
+        ) : progFailed ? (
+          <CardError />
+        ) : prog ? (
+          <div className="mt-1">
+            <p className="mt-3 text-sm font-bold">{selectedName}</p>
+            <E1rmTable result={prog} name={selectedName} />
+          </div>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="vol-analytics-heading" className={cardClass}>
+        <h2 id="vol-analytics-heading" className="text-xs font-bold uppercase tracking-widest text-muted">
+          Weekly volume{selectedName ? ` — ${selectedName}` : " — all exercises"}
+        </h2>
+        {vol ? <VolumeTable result={vol} names={names} /> : <CardError />}
+      </section>
     </div>
   );
 }
 
-export default function ProgressPage() {
+export default function ProgressPage({ searchParams }: PageProps<"/app/progress">) {
   return (
     <div className="flex flex-col gap-6">
       <header>
@@ -246,7 +413,7 @@ export default function ProgressPage() {
       </header>
 
       <Suspense fallback={<LoadingCards label="Loading progress" />}>
-        <ProgressData />
+        <ProgressData searchParams={searchParams} />
       </Suspense>
     </div>
   );
