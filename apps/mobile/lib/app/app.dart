@@ -12,8 +12,12 @@ import '../features/calendar/calendar_screen.dart';
 import '../features/calendar/calendar_service.dart';
 import '../features/history/history_service.dart';
 import '../features/home/home_screen.dart';
+import '../features/journal/journal_screen.dart';
+import '../features/journal/journal_service.dart';
 import '../features/library/catalog_service.dart';
 import '../features/library/library_screen.dart';
+import '../features/memory/memory_screen.dart';
+import '../features/memory/memory_service.dart';
 import '../features/nutrition/nutrition_service.dart';
 import '../features/offline/pending_workout.dart';
 import '../features/offline/sync.dart';
@@ -21,6 +25,8 @@ import '../features/photos/compare_screen.dart';
 import '../features/photos/photos_screen.dart';
 import '../features/photos/photos_service.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/reports/reports_screen.dart';
+import '../features/reports/reports_service.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/progress/progress_service.dart';
 import '../features/nutrition/nutrition_screen.dart';
@@ -68,6 +74,12 @@ GoRouter buildRouter({
   // service's own authenticated transport (see CalendarService docs).
   final calendar = api == null ? null : CalendarService(api, auth: auth);
   final analytics = api == null ? null : AnalyticsService(api);
+  // Journal needs the AuthClient for the same reason as calendar: PATCH and
+  // DELETE ride the service's own authenticated transport (JournalService).
+  final journal = api == null ? null : JournalService(api, auth: auth);
+  // Coach memory needs it for DELETE only; upserts ride putJson (MemoryService).
+  final memory = api == null ? null : MemoryService(api, auth: auth);
+  final reports = api == null ? null : ReportsService(api);
 
   return GoRouter(
       initialLocation: '/home',
@@ -85,7 +97,7 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -104,6 +116,9 @@ GoRouter buildRouter({
         GoRoute(path: '/photos/compare', builder: (c, s) => PhotoCompareScreen(service: photos)),
         GoRoute(path: '/calendar', builder: (c, s) => CalendarScreen(service: calendar)),
         GoRoute(path: '/analytics', builder: (c, s) => AnalyticsScreen(service: analytics, catalog: catalog)),
+        GoRoute(path: '/journal', builder: (c, s) => JournalScreen(service: journal)),
+        GoRoute(path: '/memory', builder: (c, s) => MemoryScreen(service: memory)),
+        GoRoute(path: '/reports', builder: (c, s) => ReportsScreen(service: reports)),
       ],
     );
 }

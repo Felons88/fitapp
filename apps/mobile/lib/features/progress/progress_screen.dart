@@ -17,11 +17,17 @@ import '../calendar/calendar_screen.dart';
 import '../calendar/calendar_service.dart';
 import '../history/history_screen.dart';
 import '../history/history_service.dart';
+import '../journal/journal_screen.dart';
+import '../journal/journal_service.dart';
 import '../library/catalog_service.dart';
+import '../memory/memory_screen.dart';
+import '../memory/memory_service.dart';
 import '../nutrition/nutrition_screen.dart';
 import '../nutrition/nutrition_service.dart';
 import '../photos/photos_screen.dart';
 import '../photos/photos_service.dart';
+import '../reports/reports_screen.dart';
+import '../reports/reports_service.dart';
 import '../social/social_screen.dart';
 import '../social/social_service.dart';
 import 'achievements_screen.dart';
@@ -52,6 +58,9 @@ class ProgressScreen extends StatefulWidget {
     this.photos,
     this.calendar,
     this.analytics,
+    this.journal,
+    this.memory,
+    this.reports,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -72,6 +81,15 @@ class ProgressScreen extends StatefulWidget {
   /// Feeds the pushed Strength & volume route (F23/F24); null in bare test
   /// shells.
   final AnalyticsService? analytics;
+
+  /// Feeds the pushed Journal route (F45); null in bare test shells.
+  final JournalService? journal;
+
+  /// Feeds the pushed Coach memory route (F10); null in bare test shells.
+  final MemoryService? memory;
+
+  /// Feeds the pushed Weekly report route (F29); null in bare test shells.
+  final ReportsService? reports;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -188,6 +206,27 @@ class _ProgressScreenState extends State<ProgressScreen> {
             AnalyticsScreen(service: service, catalog: widget.catalog)));
   }
 
+  void _openJournal() {
+    final service = widget.journal;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => JournalScreen(service: service)));
+  }
+
+  void _openMemory() {
+    final service = widget.memory;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => MemoryScreen(service: service)));
+  }
+
+  void _openReports() {
+    final service = widget.reports;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ReportsScreen(service: service)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -290,12 +329,46 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ),
                 ),
             ]),
+          if (widget.journal != null || widget.memory != null)
+            Row(children: [
+              if (widget.journal != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.edit_note_outlined,
+                    label: 'Journal',
+                    onTap: _openJournal,
+                  ),
+                ),
+              if (widget.journal != null && widget.memory != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.memory != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.psychology_outlined,
+                    label: 'Coach memory',
+                    onTap: _openMemory,
+                  ),
+                ),
+            ]),
+          if (widget.reports != null)
+            Row(children: [
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.summarize_outlined,
+                  label: 'Weekly report',
+                  onTap: _openReports,
+                ),
+              ),
+            ]),
           if (widget.nutrition != null ||
               widget.history != null ||
               widget.social != null ||
               widget.photos != null ||
               widget.calendar != null ||
               widget.analytics != null ||
+              widget.journal != null ||
+              widget.memory != null ||
+              widget.reports != null ||
               widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),
