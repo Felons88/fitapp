@@ -1,0 +1,68 @@
+import { randomUUID } from 'node:crypto';
+
+/**
+ * Typed provider interfaces + sandbox adapters (AGENTS.md rule: missing credentials never block
+ * unrelated work, but sandbox adapters MUST be labeled and can never pretend to be real).
+ * Wire real adapters behind the same interfaces when keys land in orchestrator/blockers.json.
+ */
+export type ProviderStatus = { adapter: 'sandbox' | 'live'; provider: string; note: string };
+const SB = (p: string): ProviderStatus => ({ adapter: 'sandbox', provider: p, note: 'SANDBOX adapter — no real external calls are made. Not a verified production integration.' });
+
+export interface PushProvider {
+  status(): ProviderStatus;
+  send(deviceToken: string, notification: { title: string; body: string; data?: Record<string, string> }): Promise<{ id: string; delivered: boolean }>;
+}
+export interface LlmProvider {
+  status(): ProviderStatus;
+  complete(input: { system: string; user: string; maxTokens?: number }): Promise<{ text: string; model: string; sandbox: true }>;
+}
+export interface BillingProvider {
+  status(): ProviderStatus;
+  offerings(): Promise<{ tier: 'free' | 'pro' | 'elite'; priceUsdMonthly: number }[]>;
+  verifyPurchase(userId: string, receipt: string): Promise<{ tier: 'free' | 'pro' | 'elite'; expiresAt: string }>;
+}
+export interface StorageProvider {
+  status(): ProviderStatus;
+  put(objectKey: string, bytes: Uint8Array, contentType: string): Promise<{ key: string; size: number }>;
+  purgeOwner(prefix: string): Promise<{ objects: number }>;
+}
+export interface EmailProvider {
+  status(): ProviderStatus;
+  send(to: string, template: string, vars: Record<string, string>): Promise<{ id: string; accepted: boolean }>;
+}
+
+export class SandboxPush implements PushProvider {
+  readonly sent: { token: string; title: string }[] = [];
+  status() { return SB('fcm/apns'); }
+  async send(deviceToken: string, n: { title: string; body: string; data?: Record<string, string> }) {
+    if (!deviceToken) throw new Error('deviceToken required');
+    this.sent.push({ token: deviceToken, title: n.title });
+    return { id: `snd-${randomUUID()}`, delivered: false }; // sandbox never claims real delivery
+  }
+}
+export class SandboxLlm implements LlmProvider {
+  status() { return SB('openrouter/openai'); }
+  async complete(i: { system: string; user: string; maxTokens?: number }) {
+    return { text: `[sandbox] AI response unavailable without provider credentials. Echo of request: ${i.user.slice(0, 80)}`, model: 'sandbox-none', sandbox: true as const };
+  }
+}
+export class SandboxBilling implements BillingProvider {
+  status() { return SB('revenuecat/stripe'); }
+  async offerings() { return [{ tier: 'free' as const, priceUsdMonthly: 0 }, { tier: 'pro' as const, priceUsdMonthly: 9.99 }, { tier: 'elite' as const, priceUsdMonthly: 19.99 }]; }
+  async verifyPurchase() { return { tier: 'free' as const, expiresAt: new Date(0).toISOString() }; }
+}
+export class SandboxStorage implements StorageProvider {
+  private objects = new Map<string, number>();
+  status() { return SB('supabase-storage'); }
+  async put(k: string, b: Uint8Array) { this.objects.set(k, b.byteLength); return { key: k, size: b.byteLength }; }
+  async purgeOwner(prefix: string) { let n = 0; for (const k of [...this.objects.keys()]) if (k.startsWith(prefix)) { this.objects.delete(k); n++; } return { objects: n }; }
+}
+export class SandboxEmail implements EmailProvider {
+  readonly sent: { to: string; template: string }[] = [];
+  status() { return SB('transactional-email'); }
+  async send(to: string, template: string) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new Error('invalid email');
+    this.sent.push({ to, template });
+    return { id: `snd-${randomUUID()}`, accepted: false };
+  }
+}

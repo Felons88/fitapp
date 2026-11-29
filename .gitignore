@@ -10,3 +10,6 @@ coverage/
 *.log
 supabase/.temp/
 supabase/.branches/
+
+# orchestrator runtime state
+tools/orchestrator/runs/

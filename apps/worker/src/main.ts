@@ -1,6 +1,7 @@
 import pg from 'pg';
 import pino from 'pino';
 import { parseEnv } from '@repsense/contracts';
+import { SandboxStorage } from '@repsense/providers';
 import { achievementConsumers } from './achievements.js';
 import { deletionConsumer } from './deletion.js';
 import { runOnce } from './outbox.js';
@@ -8,7 +9,9 @@ import { runOnce } from './outbox.js';
 const env = parseEnv(process.env);
 const log = pino({ level: env.LOG_LEVEL });
 const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 4 });
-const consumers = [deletionConsumer(), ...achievementConsumers];
+// SANDBOX media purge adapter until storage credentials land (blockers.json) — never claims real delivery.
+const mediaPurger = new SandboxStorage();
+const consumers = [deletionConsumer({ purgeOwner: async (o) => { const r = await mediaPurger.purgeOwner(`${o}/`); return { objects: r.objects, note: 'sandbox storage adapter' }; } }), ...achievementConsumers];
 
 let stop = false;
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { stop = true; });

@@ -11,7 +11,8 @@ export type RunResult = { processed: number; failed: number; deadLettered: numbe
  */
 export async function runOnce(pool: Pool, consumers: Consumer[], opts: RunOptions = {}): Promise<RunResult> {
   const { batch = 25, leaseSeconds = 30, maxAttempts = 5, log = () => undefined } = opts;
-  const { rows: events } = await pool.query<OutboxEvent>('select * from public.claim_outbox($1,$2)', [batch, leaseSeconds]);
+  const types = [...new Set(consumers.map((c) => c.eventType))];
+  const { rows: events } = await pool.query<OutboxEvent>('select * from public.claim_outbox($1,$2,$3)', [batch, leaseSeconds, types]);
   const out: RunResult = { processed: 0, failed: 0, deadLettered: 0 };
 
   for (const ev of events) {
