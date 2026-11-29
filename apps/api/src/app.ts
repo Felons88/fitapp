@@ -10,6 +10,8 @@ import { withUser } from './db.js';
 import { HttpError, fromPg } from './errors.js';
 import { registerExtraRoutes } from './routes-extra.js';
 import { registerPlanRoutes } from './routes-plans.js';
+import { registerHealthRoutes } from './routes-health.js';
+import { registerInsightRoutes } from './routes-insights.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
 export type AppDeps = { pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number };
@@ -131,6 +133,8 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
   const ctx = { app, pool, authenticate, recentAuthAgeSeconds, mutate, wrap, idemKey, parse };
   registerExtraRoutes(ctx);
   registerPlanRoutes(ctx);
+  registerHealthRoutes(ctx);
+  registerInsightRoutes(ctx);
 
   return app;
 }

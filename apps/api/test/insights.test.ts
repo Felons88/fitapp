@@ -1,0 +1,68 @@
+import { execSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../src/app.js';
+import { jwksVerifier } from '../src/auth.js';
+
+const status = JSON.parse(execSync('supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+const API = status.API_URL as string;
+const admin = { apikey: status.SECRET_KEY as string, authorization: `Bearer ${status.SERVICE_ROLE_KEY}`, 'content-type': 'application/json' };
+async function makeUser() {
+  const email = `i${randomUUID()}@test.local`, password = randomUUID();
+  const user = (await (await fetch(`${API}/auth/v1/admin/users`, { method: 'POST', headers: admin, body: JSON.stringify({ email, password, email_confirm: true }) })).json()) as { id: string };
+  const login = await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: status.ANON_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  return { id: user.id, token: ((await login.json()) as { access_token: string }).access_token };
+}
+let app: FastifyInstance, pool: pg.Pool, a: Awaited<ReturnType<typeof makeUser>>;
+const h = (u: { token: string }, x: Record<string, string> = {}) => ({ authorization: `Bearer ${u.token}`, ...x });
+const idem = () => ({ 'idempotency-key': randomUUID() });
+const ex = randomUUID();
+const day = (offset: number) => new Date(Date.now() - offset * 86400e3).toISOString();
+
+beforeAll(async () => {
+  pool = new pg.Pool({ connectionString: status.DB_URL });
+  app = buildApp({ pool, logLevel: 'silent', verify: jwksVerifier({ jwksUrl: `${API}/auth/v1/.well-known/jwks.json`, issuer: `${API}/auth/v1`, audience: 'authenticated' }) });
+  await app.ready();
+  a = await makeUser();
+  await pool.query("insert into public.exercises (id, slug, name, pattern, difficulty, status) values ($1,$2,'Sq','squat','beginner','published')", [ex, `s-${ex}`]);
+});
+afterAll(async () => { await app.close(); await pool.end(); });
+
+describe('streak (F42)', () => {
+  it('counts two completed weeks and reports the streak with a valid tz only', async () => {
+    for (const off of [1, 3, 8, 10]) {
+      const w = randomUUID();
+      await app.inject({ method: 'POST', url: '/v1/workouts', headers: h(a, idem()), payload: { id: w, title: 'd', started_at: day(off) } });
+      await app.inject({ method: 'POST', url: `/v1/workouts/${w}/sets`, headers: h(a, idem()), payload: { id: randomUUID(), exercise_id: ex, set_index: 0, reps: 12, weight: 60, unit: 'kg', rpe: 7, source: 'manual', performed_at: day(off) } });
+    }
+    const s = (await app.inject({ method: 'GET', url: '/v1/streak?tz=UTC&target=2', headers: h(a) })).json().data;
+    expect(s.streakWeeks).toBeGreaterThanOrEqual(2);
+    expect(s.weeks[1].completedDays).toBe(2);
+    expect((await app.inject({ method: 'GET', url: '/v1/streak?tz=Mars/Olympus', headers: h(a) })).statusCode).toBe(422);
+  });
+});
+
+describe('progression suggestion (F17)', () => {
+  it('suggests a bounded increase after two top-of-range sessions with effort', async () => {
+    // sets above already exist: 2 sessions x 1 set at repMax... add second set per session for real signal
+    for (const off of [1, 8]) {
+      const w = randomUUID();
+      await app.inject({ method: 'POST', url: '/v1/workouts', headers: h(a, idem()), payload: { id: w, title: 'x', started_at: day(off) } });
+      await app.inject({ method: 'POST', url: `/v1/workouts/${w}/sets`, headers: h(a, idem()), payload: { id: randomUUID(), exercise_id: ex, set_index: 0, reps: 12, weight: 60, unit: 'kg', rpe: 7, source: 'manual', performed_at: day(off) } });
+    }
+    const r = (await app.inject({ method: 'POST', url: '/v1/progression/suggest', headers: h(a), payload: { exercise_id: ex, rep_min: 8, rep_max: 12 } })).json().data;
+    expect(r.action).toBe('increase');
+    expect(r.weightKg - 60).toBeLessThanOrEqual(5);
+    expect(r.disclaimer).toMatch(/advisory/i);
+  });
+  it('never suggests an increase after a pain report and ignores other users data', async () => {
+    const b = await makeUser();
+    const mine = (await app.inject({ method: 'POST', url: '/v1/progression/suggest', headers: h(a), payload: { exercise_id: ex, rep_min: 8, rep_max: 12, pain_reported: true } })).json().data;
+    expect(mine.action).toBe('hold');
+    const theirs = (await app.inject({ method: 'POST', url: '/v1/progression/suggest', headers: h(b), payload: { exercise_id: ex, rep_min: 8, rep_max: 12 } })).json().data;
+    expect(theirs.action).toBe('insufficient_data');
+    expect((await app.inject({ method: 'POST', url: '/v1/progression/suggest', headers: h(a), payload: { exercise_id: ex, rep_min: 8, rep_max: 4 } })).statusCode).toBe(422);
+  });
+});

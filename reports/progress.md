@@ -1,32 +1,26 @@
-# RepSense AI progress report (2026-11-28)
+# RepSense AI progress report (2026-11-28, update 2)
 
-Single source of truth for task state remains `orchestrator/ledger.json` and `orchestrator/platform-tasks.json`. This report summarizes; it does not override them.
-
-## Gate status
-| Gate | State |
+## Test totals (all executed locally; CI workflow committed but not observed on GitHub)
+| Suite | Result |
 |---|---|
-| G0 | NOT approved. Foundations built and tested locally (see evidence below); items outstanding listed below. No independent reviewer has signed off, so nothing is `verified`. |
-| G1-G6 | Not started except the Train/Home UI shell and workout API/RLS core, which are partial slices of F12/F20/F21/F22. |
+| pgTAP (Postgres 17, RLS/RLS-forced, isolation, idempotency) | 31 pass |
+| contracts | 6 pass |
+| api (real GoTrue + Postgres: auth, RLS, idempotency, metering race, plans, privacy, nutrition, streak, progression) | 35 pass |
+| worker (dedupe, crash rollback, dead letter+replay, parallel claim, full deletion) | 6 pass |
+| domain (progression, Mifflin-St Jeor, readiness, DST consistency) | 19 pass |
+| flutter (tokens/contrast, draft, rest timer, shell, rep counter, validation gate) | 19 pass |
+| web (admin gate fail-closed, build) | 5 pass + build |
+| pnpm audit --prod / secret scan | clean |
 
-## Evidence (all run locally on 2026-11-28, commit feffbef)
-- contracts: 6 vitest tests; OpenAPI generated (`openapi/openapi.json`).
-- database: 31 pgTAP tests on Postgres 17 via Supabase local stack.
-- api: 10 integration tests (real GoTrue tokens, real DB, RLS-scoped transactions, idempotency, optimistic concurrency, no raw DB errors).
-- mobile: `flutter analyze` clean; 8 tests (WCAG contrast of tokens, workout draft state machine, rest timer, shell navigation, 48dp targets).
-- web: `next build` ok; 5 unit tests; production run showed `/admin` returns 404 without a verified admin+MFA token (including a forged cookie) and CSP with per-request nonce.
-- security: `pnpm audit --prod` no known vulnerabilities; secret scan ok.
+## Implemented and locally verified (status `partial` in ledger)
+- Platform: JWKS auth, RLS-scoped transactions, Idempotency-Key/If-Match, outbox + effectively-once consumers, deletion job with per-store evidence, metering reserve/settle (concurrency-safe), fail-closed web admin gate with CSP nonce.
+- Slices: F12 (plans + workouts API/UI shell), F13 (catalog read + license-gated media schema), F17 (advisory progression), F20 (transactions only; offline journal NOT built), F21/F22/F23/F24 (progress analytics), F33/F35/F36 (nutrition targets/food/water), F38 (readiness check-ins), F42 (streaks), F47 (entitlements+metering, sandbox only), F48 (consent/export/deletion), F01/F03/F05/F06 (Dart rep counter + validation gate on synthetic traces only).
 
-## G0 outstanding
-- CI workflow committed but not observed running on GitHub.
-- `apps/worker` (outbox consumer, deletion jobs) not built.
-- Sentry/error monitoring not integrated (needs B12); structured JSON logging with header redaction is in the API.
-- Auth UI, MFA step-up, OpenAPI-to-Dart client generation, Android/iOS build artifacts not verified (`flutter build` not run).
-- Orchestrator has validation, readiness and lease logic with tests, but no persistent CLI/stale-lease reaper or regression detector yet.
-- Home/Train screens have not been compared against the reference PNGs by rendered screenshot.
-- Independent review (security, design) pending.
-
-## Feature completion
-0 of 50 verified. Partial slices exist for F12 (workout/set API + tracker UI, in-memory only), F20, F21, F22 and F48 foundations (consent table). See ledger.
+## Not implemented yet (honest gaps)
+- No login/signup UI anywhere; mobile has no persistence or backend wiring (in-memory only).
+- Offline journal/sync (F20 core), calendar (F18), equipment scans, wearable, friends/social, notifications, food camera/barcode, meal planner, photos, measurements, assessments, challenges, achievements, journal, trainer portal, admin center, voice coach, LLM integrations (all blocked on credentials -> blockers.json).
+- Camera coaching gated OFF for every exercise (status research; needs labeled-clip validation).
+- Error monitoring (Sentry) not wired (needs DSN); Android/iOS builds unverified; OpenAPI->Dart client not generated; no E2E device evidence.
 
 ## Blockers
-See `orchestrator/blockers.json` (12 entries: provider credentials, licensed media, CV validation data, macOS/devices, legal review, hosted infrastructure).
+`orchestrator/blockers.json` — 12 entries, all external (credentials, licensed media, validation data, devices, legal).

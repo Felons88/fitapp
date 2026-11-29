@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 
-export const STATUSES = ['specified', 'ready', 'in_progress', 'blocked', 'review', 'verified', 'released'];
+// 'partial': code exists but the feature is not a release-ready slice; does NOT satisfy dependencies.
+export const STATUSES = ['specified', 'ready', 'in_progress', 'blocked', 'review', 'verified', 'released', 'partial'];
 export const GATES = ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6'];
 const DONE = ['verified', 'released'];
 
@@ -28,6 +29,7 @@ export function validate(entries, { specExists = () => true } = {}) {
     if (e.status === 'blocked' && !e.blockers.length) err('blocked without blocker');
     if (['ready', 'in_progress', 'review', ...DONE].includes(e.status))
       for (const d of e.dependencies) if (byId.get(d) && !DONE.includes(byId.get(d).status)) err(`${e.status} but dependency ${d} not verified`);
+    if (e.status === 'partial' && !e.evidence.length && !e.blockers.length) err('partial without evidence or blocker note');
     if (DONE.includes(e.status)) {
       if (!e.evidence.length) err('verified without evidence');
       for (const ev of e.evidence) {
@@ -52,7 +54,7 @@ export function readyTasks(entries, now = Date.now()) {
   const done = new Set(entries.filter((e) => DONE.includes(e.status)).map((e) => e.id));
   return entries.filter(
     (e) =>
-      ['specified', 'ready'].includes(e.status) &&
+      ['specified', 'ready', 'partial'].includes(e.status) &&
       e.dependencies.every((d) => done.has(d)) &&
       (!e.lease || e.lease.expires_at <= now),
   );

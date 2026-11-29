@@ -3,14 +3,23 @@
     "id": "F01",
     "title": "Live AI camera coach",
     "spec": "features/F01-live-ai-camera-coach.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: Dart rep counter + confidence gate; validation gate stays off",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: 11 synthetic tests; NOT device/labeled validated"
+    ],
     "attempts": 0,
     "gate": "G2",
     "owner": "vision-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F01-live-ai-camera-coach.md#verification-and-acceptance"
   },
@@ -36,16 +45,23 @@
     "id": "F03",
     "title": "Automatic rep counting",
     "spec": "features/F03-automatic-rep-counting.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F01"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: same as F01",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G2",
     "owner": "vision-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F03-automatic-rep-counting.md#verification-and-acceptance"
   },
@@ -71,16 +87,25 @@
     "id": "F05",
     "title": "Range-of-motion tracking",
     "spec": "features/F05-range-of-motion-tracking.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F01"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: jointAngle + minAngle tracking in rep events",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: synthetic"
+    ],
     "attempts": 0,
     "gate": "G2",
     "owner": "vision-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F05-range-of-motion-tracking.md#verification-and-acceptance"
   },
@@ -88,16 +113,25 @@
     "id": "F06",
     "title": "Lifting tempo analysis",
     "spec": "features/F06-lifting-tempo-analysis.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F03"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: rep duration recorded",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: synthetic"
+    ],
     "attempts": 0,
     "gate": "G2",
     "owner": "vision-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F06-lifting-tempo-analysis.md#verification-and-acceptance"
   },
@@ -194,14 +228,23 @@
     "id": "F12",
     "title": "Custom workout builder",
     "spec": "features/F12-custom-workout-builder.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: workouts + plans API, migrations 0001/0004, RLS; tracker UI in-memory",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: 35 api tests incl. plan nesting/rollback/isolation/versioning"
+    ],
     "attempts": 0,
     "gate": "G1",
     "owner": "mobile-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F12-custom-workout-builder.md#verification-and-acceptance"
   },
@@ -209,14 +252,23 @@
     "id": "F13",
     "title": "Exercise video library",
     "spec": "features/F13-exercise-video-library.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: exercises/exercise_muscles/exercise_media with license fields; published-only read",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: pgTAP + api catalog tests"
+    ],
     "attempts": 0,
     "gate": "G1",
     "owner": "content-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F13-exercise-video-library.md#verification-and-acceptance"
   },
@@ -276,17 +328,26 @@
     "id": "F17",
     "title": "Progressive overload engine",
     "spec": "features/F17-progressive-overload-engine.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12",
       "F21"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: /v1/progression/suggest bounded advisory",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: hold/increase/pain tests"
+    ],
     "attempts": 0,
     "gate": "G3",
     "owner": "ai-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F17-progressive-overload-engine.md#verification-and-acceptance"
   },
@@ -329,16 +390,25 @@
     "id": "F20",
     "title": "Offline workout mode",
     "spec": "features/F20-offline-workout-mode.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: consent/idempotency/transactional writes; offline journal NOT implemented",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: n/a - foundation only"
+    ],
     "attempts": 0,
     "gate": "G1",
     "owner": "mobile-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F20-offline-workout-mode.md#verification-and-acceptance"
   },
@@ -346,16 +416,25 @@
     "id": "F21",
     "title": "Performance center",
     "spec": "features/F21-performance-center.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: /v1/progress: weekly volume + PRs, RLS-scoped",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: numeric assertions vs known formulas"
+    ],
     "attempts": 0,
     "gate": "G1",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F21-performance-center.md#verification-and-acceptance"
   },
@@ -363,16 +442,25 @@
     "id": "F22",
     "title": "Personal record tracker",
     "spec": "features/F22-personal-record-tracker.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: records via personal_records() (kg-normalized, e1RM<=12)",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: asserted exact values"
+    ],
     "attempts": 0,
     "gate": "G1",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F22-personal-record-tracker.md#verification-and-acceptance"
   },
@@ -548,14 +636,23 @@
     "id": "F33",
     "title": "Personalized nutrition targets",
     "spec": "features/F33-personalized-nutrition-targets.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: /v1/nutrition/targets via domain engine; referral path for minors",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: domain 19 tests + api tests"
+    ],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F33-personalized-nutrition-targets.md#verification-and-acceptance"
   },
@@ -580,16 +677,25 @@
     "id": "F35",
     "title": "Protein tracking",
     "spec": "features/F35-protein-tracking.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F33"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: food entries + day totals",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: api tests idempotent totals"
+    ],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F35-protein-tracking.md#verification-and-acceptance"
   },
@@ -597,14 +703,23 @@
     "id": "F36",
     "title": "Hydration tracker",
     "spec": "features/F36-hydration-tracker.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: water entries + day total",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: api tests"
+    ],
     "attempts": 0,
     "gate": "G4",
     "owner": "mobile-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F36-hydration-tracker.md#verification-and-acceptance"
   },
@@ -629,16 +744,25 @@
     "id": "F38",
     "title": "Daily readiness assessment",
     "spec": "features/F38-daily-readiness-assessment.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F37"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: check-ins + transparent readiness w/ confidence",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: api + domain tests"
+    ],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F38-daily-readiness-assessment.md#verification-and-acceptance"
   },
@@ -698,16 +822,25 @@
     "id": "F42",
     "title": "Intelligent training streaks",
     "spec": "features/F42-intelligent-training-streaks.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F18"
     ],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: /v1/streak via consistency engine",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: DST + streak tests"
+    ],
     "attempts": 0,
     "gate": "G4",
     "owner": "mobile-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F42-intelligent-training-streaks.md#verification-and-acceptance"
   },
@@ -783,14 +916,23 @@
     "id": "F47",
     "title": "Subscription management",
     "spec": "features/F47-subscription-management.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: entitlements + tier_limits + usage_ledger + reserve/settle RPCs",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: concurrency race test: 40 res -> 20 ok"
+    ],
     "attempts": 0,
     "gate": "G3",
     "owner": "billing-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F47-subscription-management.md#verification-and-acceptance"
   },
@@ -798,14 +940,23 @@
     "id": "F48",
     "title": "Privacy and permission center",
     "spec": "features/F48-privacy-and-permission-center.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
-    "blockers": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "see reports/progress.md",
+        "result": "partial slice: consent events, export, deletion tombstone + worker erasure",
+        "reviewer": null
+      }
+    ],
+    "blockers": [
+      "not verified: worker + api tests incl reauth gate"
+    ],
     "attempts": 0,
     "gate": "G1",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F48-privacy-and-permission-center.md#verification-and-acceptance"
   },
