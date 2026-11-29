@@ -51,7 +51,7 @@
     "acceptance": "features/F02-conversational-voice-trainer.md#verification-and-acceptance",
     "dimensions": {
       "backend": "partial",
-      "frontend": "missing",
+      "frontend": "partial",
       "unit_tests": "done",
       "integration": "blocked:B01",
       "production_ready": "blocked:B01"
@@ -411,7 +411,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done",
       "production_ready": "blocked:B07"
@@ -439,7 +439,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done",
       "integration": "partial",
@@ -836,7 +836,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done",
       "integration": "partial",
