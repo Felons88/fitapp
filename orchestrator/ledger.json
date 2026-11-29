@@ -34,12 +34,14 @@
     "id": "F02",
     "title": "Conversational voice trainer",
     "spec": "features/F02-conversational-voice-trainer.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12",
       "F47"
     ],
-    "evidence": [],
+    "evidence": [
+      "voice session endpoint (entitlement-gated, honest sandbox); provider iface + tool contracts"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G3",
@@ -76,12 +78,14 @@
     "id": "F04",
     "title": "AI form correction",
     "spec": "features/F04-ai-form-correction.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F01",
       "F03"
     ],
-    "evidence": [],
+    "evidence": [
+      "exercise-rule registry w/ provisional feedback cues; needs clip validation + live CV"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G2",
@@ -157,7 +161,8 @@
       "F06"
     ],
     "evidence": [
-      "analyzeConsistency domain (tempo/ROM CV, provisional); tests"
+      "analyzeConsistency domain (tempo/ROM CV, provisional); tests",
+      "analyzeConsistency domain engine (provisional); tests"
     ],
     "blockers": [],
     "attempts": 0,
@@ -176,7 +181,8 @@
       "F12"
     ],
     "evidence": [
-      "recommendRest domain (goal+RPE); tests"
+      "recommendRest domain (goal+RPE); tests",
+      "recommendRest domain engine; tests"
     ],
     "blockers": [],
     "attempts": 0,
@@ -190,12 +196,14 @@
     "id": "F09",
     "title": "Voice-controlled workout logging",
     "spec": "features/F09-voice-controlled-workout-logging.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F02",
       "F12"
     ],
-    "evidence": [],
+    "evidence": [
+      "tool schemas + /v1/voice/validate-tool (write=confirm); provider-blocked for live"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G3",
@@ -445,12 +453,14 @@
     "id": "F19",
     "title": "Specialized career training",
     "spec": "features/F19-specialized-career-training.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F11",
       "F13"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0017 programs+enrollments, routes, seeds w/ honest source labels; 5 tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G3",
@@ -571,7 +581,8 @@
       "F21"
     ],
     "evidence": [
-      "GET /v1/analytics/progression (e1RM series); domain+API tests"
+      "GET /v1/analytics/progression (e1RM series); domain+API tests",
+      "e1RM endpoint + mobile sparkline"
     ],
     "blockers": [],
     "attempts": 0,
@@ -590,7 +601,8 @@
       "F21"
     ],
     "evidence": [
-      "GET /v1/analytics/volume (ISO-week kg buckets); tests"
+      "GET /v1/analytics/volume (ISO-week kg buckets); tests",
+      "volume endpoint + mobile bars"
     ],
     "blockers": [],
     "attempts": 0,
@@ -685,13 +697,15 @@
     "id": "F28",
     "title": "AI workout video review",
     "spec": "features/F28-ai-workout-video-review.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F01",
       "F04",
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      "blocked: video storage+analysis provider creds"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
@@ -1141,11 +1155,13 @@
     "id": "F45",
     "title": "AI fitness journal",
     "spec": "features/F45-ai-fitness-journal.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0018 journal_entries + CRUD (If-Match, idempotent); AI summary deferred"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",

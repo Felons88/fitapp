@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-28",
-  "commit": "HEAD~",
+  "commit": "83ab73f",
   "in_progress": [],
   "test_commands": {
     "db": "supabase db reset && supabase test db  (pgTAP FIRST, then api vitest \u00e2\u20ac\u201d shared dev DB)",
@@ -12,18 +12,15 @@
   },
   "conventions": "new route: contracts zod .strict().openapi + routes-*.ts registerX(ctx) + app.ts two lines; new table: enable+force RLS, owner policy, touch_row/protect_owner, (owner_id,client_operation_id) unique; verify BEFORE ledger evidence",
   "next_actions": [
-    "F18 calendar API + mobile calendar",
-    "F49/F50 admin+trainer endpoints (roles table)",
-    "F34 meal planner engine + F31/F32 food/barcode lookup (sandbox scan)",
-    "F11 adaptive workout generator (deterministic core)",
-    "F26 photo compare UI",
-    "F19 career training packs (content)",
-    "F29 weekly report worker job",
-    "F10 coach memory schema",
-    "screenshot-vs-reference design audit",
-    "OpenAPI->Dart client gen",
-    "CI observed on GitHub",
-    "independent verification wave -> first verified features"
+    "F15 equipment-recognition sandbox iface",
+    "F28 video-review sandbox + metadata table",
+    "F04 live CV pipeline wiring (needs camera plugin + device)",
+    "mobile journal screen (F45 UI)",
+    "mobile memory screen (F10 UI)",
+    "web app dashboard extension (calendar/reports)",
+    "deep-link notification payload handlers",
+    "G0 independent verification wave",
+    "final audit sweep"
   ],
   "known_debt": [
     "Train flow mints client UUIDs for workout/exercise ids until server-minted ids exist",
