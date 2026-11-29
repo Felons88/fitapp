@@ -13,7 +13,7 @@
 /// warning when pain was reported. `GET /v1/recovery/checkins/:date` 404s
 /// when today has no check-in — that is the honest "not checked in" state.
 ///
-/// F40: no recovery-workout endpoint exists in this environment, so the
+/// F40: `GET /v1/recovery/workout` renders advisory picks verbatim — never
 /// generator renders as an honest 'not available yet' card — no fabricated
 /// plan.
 ///
@@ -39,6 +39,7 @@ class RecoveryScreen extends StatefulWidget {
 
 class _RecoveryScreenState extends State<RecoveryScreen> {
   RecoveryMapData? _map;
+  RecoveryWorkoutData? _workout;
   RecoveryCheckIn? _todayCheckIn;
   ReadinessResult? _readiness;
   String? _error;
@@ -79,9 +80,12 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
     try {
       final map = await service.fetchRecoveryMap();
       final checkIn = await service.fetchCheckIn(_today);
+      RecoveryWorkoutData? workout;
+      try { workout = await service.fetchRecoveryWorkout(); } on ApiError { workout = null; }
       if (!mounted) return;
       setState(() {
         _map = map;
+        _workout = workout;
         _todayCheckIn = checkIn;
         _loading = false;
       });
@@ -204,15 +208,16 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
             const SizedBox(height: Rs.s3),
             _MapCard(map: map),
             const SizedBox(height: Rs.s3),
-            // F40: the domain generator exists but no API route exposes it
-            // — honest unavailable state, never a fabricated plan.
-            const RsUnavailable(
-              icon: Icons.spa_outlined,
-              title: 'Recovery workout generator',
-              subtitle:
-                  'Not available yet — the API does not expose a '
-                  'recovery-workout endpoint in this environment.',
-            ),
+            // F40: advisory picks from the API when connected — rendered
+            // verbatim with the domain disclaimer; honest card otherwise.
+            if (_workout != null)
+              _WorkoutCard(workout: _workout!)
+            else
+              const RsUnavailable(
+                icon: Icons.spa_outlined,
+                title: 'Recovery workout generator',
+                subtitle: 'Not connected — recovery picks need the API.',
+              ),
             const SizedBox(height: Rs.s6),
           ],
         ),
@@ -499,5 +504,41 @@ class _BandLegend extends StatelessWidget {
           style:
               const TextStyle(color: Rs.textSecondary, fontSize: 11)),
     ]);
+  }
+}
+
+/// F40 advisory card — exercise names + notes verbatim from the API.
+class _WorkoutCard extends StatelessWidget {
+  const _WorkoutCard({required this.workout});
+
+  final RecoveryWorkoutData workout;
+
+  @override
+  Widget build(BuildContext context) {
+    return RsCard(
+      semanticLabel: 'Recovery workout suggestions, advisory only',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Recovery workout (advisory)',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const SizedBox(height: Rs.s2),
+        if (workout.exercises.isEmpty)
+          const Text('Everything is recovering — a rest or mobility day may be best.',
+              style: TextStyle(color: Rs.textSecondary, fontSize: 12))
+        else
+          for (final e in workout.exercises)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Rs.s1),
+              child: Text('• ${e['name']}', style: const TextStyle(fontSize: 13)),
+            ),
+        for (final n in workout.notes)
+          Padding(
+            padding: const EdgeInsets.only(top: Rs.s1),
+            child: Text(n, style: const TextStyle(color: Colors.amber, fontSize: 11)),
+          ),
+        const SizedBox(height: Rs.s2),
+        Text(workout.disclaimer,
+            style: const TextStyle(color: Rs.textSecondary, fontSize: 10)),
+      ]),
+    );
   }
 }

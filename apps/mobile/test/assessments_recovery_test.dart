@@ -290,6 +290,18 @@ void main() {
                     'Estimated from training history and check-ins — not a measurement of recovery.',
               }));
         }
+        if (key == 'GET /v1/recovery/workout') {
+          return _Reply(
+              200,
+              _envelope({
+                'exercises': [
+                  {'id': 'e-1', 'name': 'Goblet Squat', 'difficulty': 'beginner'},
+                ],
+                'skippedMuscles': ['chest'],
+                'notes': ['Goblet Squat secondarily targets a fatigued muscle — consider lighter load.'],
+                'disclaimer': 'Estimated from training history and check-ins — not a measurement of recovery.',
+              }));
+        }
         if (key == 'POST /v1/recovery/checkins') {
           checkedIn = true;
           return _Reply(
@@ -480,11 +492,13 @@ void main() {
           find.text(
               'Estimated from training history and check-ins — not a measurement of recovery.'),
           findsOneWidget);
-      // F40: honest unavailable card — no fabricated plan.
+      // F40: advisory picks rendered verbatim — never a fabricated plan.
+      expect(wires('GET /v1/recovery/workout'), hasLength(1));
       await tester.scrollUntilVisible(
-          find.text('Recovery workout generator'), 250,
+          find.text('Recovery workout (advisory)'), 250,
           scrollable: find.byType(Scrollable).first);
-      expect(find.textContaining('Not available yet'), findsOneWidget);
+      expect(find.text('• Goblet Squat'), findsOneWidget);
+      expect(find.textContaining('lighter load'), findsOneWidget);
     });
 
     testWidgets('check-in POST sends the contract body and renders '

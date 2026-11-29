@@ -16,10 +16,9 @@
 /// day — [fetchCheckIn] maps that to `null` ("not checked in yet"), which
 /// is an honest state rather than an error.
 ///
-/// F40 note: there is no recovery-workout generation endpoint in this
-/// environment (`recoveryWorkout` exists in the domain package only), so
-/// this service exposes nothing for it — the screen shows an honest
-/// 'not available yet' card instead of fabricating a plan.
+/// F40: `GET /v1/recovery/workout` returns deterministic exercise picks
+/// (primary muscles on fatigued muscles excluded) plus the F37 disclaimer.
+/// Advisory only — the screen renders notes verbatim and never auto-plans.
 library;
 
 import '../../core/api/repsense_api.dart';
@@ -193,6 +192,21 @@ class RecoveryService {
     );
   }
 
+  /// `GET /v1/recovery/workout` — advisory picks; empty list is a valid
+  /// 'everything is recovering — rest day' answer, not an error.
+  Future<RecoveryWorkoutData> fetchRecoveryWorkout() async {
+    final body = await _api.getJson('/v1/recovery/workout');
+    final j = body['data'] is Map
+        ? Map<String, dynamic>.from(body['data'] as Map)
+        : const <String, dynamic>{};
+    return RecoveryWorkoutData(
+      exercises: [for (final e in (j['exercises'] as List? ?? const [])) if (e is Map) Map<String, dynamic>.from(e)],
+      skippedMuscles: [for (final m in (j['skippedMuscles'] as List? ?? const [])) '$m'],
+      notes: [for (final n in (j['notes'] as List? ?? const [])) '$n'],
+      disclaimer: j['disclaimer'] as String? ?? '',
+    );
+  }
+
   /// `GET /v1/recovery/checkins/:date` — null when the date has no check-in
   /// (404 is the "not checked in yet" state, not an error).
   Future<RecoveryCheckIn?> fetchCheckIn(String localDate) async {
@@ -240,4 +254,18 @@ class RecoveryService {
           : const <String, dynamic>{}),
     );
   }
+}
+
+/// F40 advisory picks from `GET /v1/recovery/workout`.
+class RecoveryWorkoutData {
+  const RecoveryWorkoutData({
+    required this.exercises,
+    required this.skippedMuscles,
+    required this.notes,
+    required this.disclaimer,
+  });
+  final List<Map<String, dynamic>> exercises;
+  final List<String> skippedMuscles;
+  final List<String> notes;
+  final String disclaimer;
 }
