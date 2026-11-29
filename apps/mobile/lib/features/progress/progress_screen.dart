@@ -55,6 +55,7 @@ import '../videos/videos_service.dart';
 import '../voice/voice_screen.dart';
 import '../voice/voice_service.dart';
 import '../wearables/wearables_screen.dart';
+import '../wearables/wearables_service.dart';
 import 'achievements_screen.dart';
 import 'progress_service.dart';
 import 'streak_screen.dart';
@@ -99,6 +100,7 @@ class ProgressScreen extends StatefulWidget {
     this.assessments,
     this.recovery,
     this.measurements,
+    this.wearables,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -163,6 +165,10 @@ class ProgressScreen extends StatefulWidget {
 
   /// Feeds the pushed Measurements route (F27); null in bare test shells.
   final MeasurementsService? measurements;
+
+  /// F39 wearables — the API honestly reports the sandbox adapter
+  /// (OAuth creds pending, B10); the screen renders that status verbatim.
+  final WearablesService? wearables;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -375,8 +381,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => StreakScreen(service: service)));
   }
 
-  // F30/F27/F37/F38/F39 ride the same pushed-route pattern. Wearables has
-  // no service at all — there is no /v1/wearables endpoint, so the screen
+  // F30/F27/F37/F38/F39 ride the same pushed-route pattern. The wearables
+  // screen now has real endpoints (sandbox adapter) — status shown verbatim
   // renders honest sandbox status unconditionally.
   void _openAssessments() {
     final service = widget.assessments;
@@ -401,7 +407,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _openWearables() {
     Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => const WearablesScreen()));
+        builder: (_) => WearablesScreen(service: widget.wearables)));
   }
 
   @override

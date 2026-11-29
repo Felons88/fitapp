@@ -1,11 +1,12 @@
 /// F39 — wearable integrations.
 ///
-/// Honesty note: there is no `/v1/wearables` route in this environment and
-/// no provider OAuth credentials (Health Connect / HealthKit / Garmin are
-/// `SandboxWearable` adapters in packages/providers that make no real
-/// external calls). This screen therefore renders the provider list as
-/// honest 'connection pending provider credentials' cards — no fake OAuth
-/// flow, no pretend Connect button, no invented samples.
+/// Honesty note: provider OAuth credentials (Health Connect / HealthKit /
+/// Garmin) are still pending, so the API's `SandboxWearable` adapter makes
+/// no real external calls. When a [WearablesService] is injected this screen
+/// renders the adapter status the API actually reports and a Sync button
+/// that shows the verbatim `synced` count (zero under sandbox) — no fake
+/// OAuth flow, no invented samples. Without a service it renders the same
+/// honest pending-credentials cards.
 ///
 /// Sync would import heart-rate, sleep and activity data under the
 /// separate, revocable `wearable_sync` consent — nothing is collected
@@ -18,6 +19,7 @@ import 'package:flutter/material.dart';
 
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
+import 'wearables_service.dart';
 
 /// A wearable provider the API's sandbox adapter stands in for. Kept as
 /// data so the honest card list stays declarative.
@@ -40,8 +42,37 @@ const _providers = [
       ['resting heart rate', 'HRV', 'sleep']),
 ];
 
-class WearablesScreen extends StatelessWidget {
-  const WearablesScreen({super.key});
+class WearablesScreen extends StatefulWidget {
+  const WearablesScreen({super.key, this.service});
+
+  /// Null when unauthenticated — the screen still renders the honest
+  /// sandbox cards; status/sync calls are simply unavailable.
+  final WearablesService? service;
+
+  @override
+  State<WearablesScreen> createState() => _WearablesScreenState();
+}
+
+class _WearablesScreenState extends State<WearablesScreen> {
+  WearableProviderStatus? _status;
+  String? _syncResult;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.service?.providerStatus().then((s) {
+      if (mounted) setState(() => _status = s);
+    }).catchError((_) {});
+  }
+
+  Future<void> _sync() async {
+    try {
+      final d = await widget.service!.sync();
+      if (mounted) setState(() => _syncResult = 'Synced ${d['synced']} sample(s) — adapter: ${d['adapter']}. ${d['note'] ?? ''}');
+    } catch (e) {
+      if (mounted) setState(() => _syncResult = 'Sync unavailable — $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +93,19 @@ class WearablesScreen extends StatelessWidget {
               _ProviderCard(provider: p),
               const SizedBox(height: Rs.s3),
             ],
+            if (_status != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Rs.s3),
+                child: Text('Server adapter: ${_status!.adapter} (${_status!.provider}). ${_status!.note}',
+                    style: const TextStyle(color: Rs.textSecondary, fontSize: 11)),
+              ),
+            if (widget.service != null)
+              TextButton(onPressed: _sync, child: const Text('Sync now')),
+            if (_syncResult != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Rs.s3),
+                child: Text(_syncResult!, style: const TextStyle(fontSize: 12)),
+              ),
             const Text(
               'Wearable sync runs under the separate, revocable '
               "'wearable_sync' consent — nothing is imported without it. "

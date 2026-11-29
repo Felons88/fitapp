@@ -66,6 +66,7 @@ import '../features/train/rest_service.dart';
 import '../features/voice/voice_screen.dart';
 import '../features/voice/voice_service.dart';
 import '../features/wearables/wearables_screen.dart';
+import '../features/wearables/wearables_service.dart';
 
 /// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
 /// Progress, Profile. The design's third tab is "Explore" â€” here it is the
@@ -127,11 +128,12 @@ GoRouter buildRouter({
   final records = api == null ? null : RecordsService(api);
   // F30 assessments + F27 measurements need the AuthClient for DELETE/PATCH
   // (RepSenseApi has no such conveniences — same pattern as JournalService).
-  // F37/F38 recovery is GET/POST only. F39 has no API endpoint at all —
-  // the wearables screen renders honest sandbox status, no service.
+  // F37/F38 recovery is GET/POST only. F39 wearables: the API reports the
+  // sandbox adapter status honestly (OAuth creds still pending — B10).
   final assessments = api == null ? null : AssessmentsService(api, auth: auth);
   final recovery = api == null ? null : RecoveryService(api);
   final measurements = api == null ? null : MeasurementsService(api, auth: auth);
+  final wearables = api == null ? null : WearablesService(api);
 
   return GoRouter(
       initialLocation: '/home',
@@ -149,7 +151,7 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine, progression: progression, restCoach: restCoach))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals, programs: programs, plans: plans, records: records, assessments: assessments, recovery: recovery, measurements: measurements))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals, programs: programs, plans: plans, records: records, assessments: assessments, recovery: recovery, measurements: measurements, wearables: wearables))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -189,11 +191,11 @@ GoRouter buildRouter({
         GoRoute(path: '/records', builder: (c, s) => RecordsScreen(service: records, catalog: catalog)),
         GoRoute(path: '/streak', builder: (c, s) => StreakScreen(service: progress)),
         // F30 fitness assessments; F37/F38 recovery map + check-in (the F40
-        // honest card lives inside); F39 wearables (no endpoint — sandbox
-        // status only); F27 body measurements.
+        // honest card lives inside); F39 wearables (sandbox adapter — status
+        // + sync shown verbatim); F27 body measurements.
         GoRoute(path: '/assessments', builder: (c, s) => AssessmentsScreen(service: assessments)),
         GoRoute(path: '/recovery', builder: (c, s) => RecoveryScreen(service: recovery)),
-        GoRoute(path: '/wearables', builder: (c, s) => const WearablesScreen()),
+        GoRoute(path: '/wearables', builder: (c, s) => WearablesScreen(service: wearables)),
         GoRoute(path: '/measurements', builder: (c, s) => MeasurementsScreen(service: measurements)),
       ],
     );
