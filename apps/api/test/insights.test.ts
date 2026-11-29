@@ -112,3 +112,19 @@ describe('analytics (F23/F24)', () => {
     expect((await app.inject({ method: 'GET', url: '/v1/analytics/progression?exercise_id=nope', headers: h(u) })).statusCode).toBe(422);
   });
 });
+
+describe('muscle anatomy (F14)', () => {
+  it('lists muscles with exercise counts; per-muscle exercises ordered primary first', async () => {
+    const u = await makeUser();
+    const m = await app.inject({ method: 'GET', url: '/v1/muscles', headers: h(u) });
+    expect(m.statusCode).toBe(200);
+    const muscles = m.json().data.muscles;
+    expect(muscles.some((x: { muscle: string }) => x.muscle === 'quads')).toBe(true);
+    const e = await app.inject({ method: 'GET', url: '/v1/muscles/quads/exercises', headers: h(u) });
+    expect(e.statusCode).toBe(200);
+    const exs = e.json().data.exercises;
+    expect(exs.length).toBeGreaterThanOrEqual(1);
+    expect(exs[0].role).toBe('primary');
+    expect((await app.inject({ method: 'GET', url: '/v1/muscles/BAD-NAME/exercises', headers: h(u) })).statusCode).toBe(422);
+  });
+});

@@ -81,4 +81,24 @@ export function registerInsightRoutes({ app, pool, authenticate, wrap, parse }: 
         .then((r) => r.rows.map((x) => ({ exerciseId: x.exercise_id, performedAt: new Date(x.performed_at).toISOString(), reps: x.reps, weight: x.weight === null ? null : Number(x.weight), unit: x.unit }) as ConfirmedSet)));
     return wrap(req, { weeks: weeklyVolume(sets), unit: 'kg' }, 0);
   });
+  // F14: muscle anatomy map data — distinct muscles + published exercises per muscle.
+  app.get('/v1/muscles', async (req) => {
+    const userId = await authenticate(req);
+    const rows = await withUser(pool, userId, (c) =>
+      c.query(`select em.muscle, em.role, count(*)::int exercises
+                 from public.exercise_muscles em join public.exercises e on e.id = em.exercise_id and e.status = 'published'
+                group by em.muscle, em.role order by em.muscle, em.role`).then((r) => r.rows));
+    return wrap(req, { muscles: rows }, 0);
+  });
+
+  app.get('/v1/muscles/:m/exercises', async (req) => {
+    const userId = await authenticate(req);
+    const m = (req.params as { m: string }).m;
+    if (!/^[a-z_]{2,40}$/.test(m)) throw new HttpError(422, 'validation_failed', 'Invalid muscle name', [{ field: 'm', message: 'lowercase muscle slug' }]);
+    const rows = await withUser(pool, userId, (c) =>
+      c.query(`select e.id, e.slug, e.name, e.pattern, e.difficulty, em.role
+                 from public.exercise_muscles em join public.exercises e on e.id = em.exercise_id and e.status = 'published'
+                where em.muscle = $1 order by em.role = 'primary' desc, e.name`, [m]).then((r) => r.rows));
+    return wrap(req, { muscle: m, exercises: rows }, 0);
+  });
 }
