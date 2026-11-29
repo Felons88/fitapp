@@ -7,3 +7,6 @@ export * from './recovery-map.js';
 export * from './mealPlanner.js';
 export { generatePlan } from "./planGenerator.js";
 export type { PlanTemplate, GeneratorInput, GeneratedPlan, PlanExerciseSpec, Experience, Goal as PlanGoal } from "./planGenerator.js";
+export * from './analytics.js';
+export * from './consistencyAnalysis.js';
+export * from './restCoach.js';

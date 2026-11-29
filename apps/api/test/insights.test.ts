@@ -80,3 +80,35 @@ describe('muscle recovery map API (F37)', () => {
     expect((await app.inject({ method: 'GET', url: '/v1/recovery/map', headers: h(b) })).json().data.muscles.every((m: { basis: string }) => m.basis === 'no recent load')).toBe(true);
   });
 });
+
+describe('analytics (F23/F24)', () => {
+  it('progression returns chronological e1RM points from own sets only', async () => {
+    const u = await makeUser();
+    for (const [i, w] of [[9, 60], [5, 65], [2, 70]] as const) {
+      const wid = randomUUID();
+      await app.inject({ method: 'POST', url: '/v1/workouts', headers: h(u, idem()), payload: { id: wid, title: 'd', started_at: day(i) } });
+      await app.inject({ method: 'POST', url: `/v1/workouts/${wid}/sets`, headers: h(u, idem()), payload: { id: randomUUID(), exercise_id: ex, set_index: 0, reps: 5, weight: w, unit: 'kg', source: 'manual', performed_at: day(i) } });
+    }
+    const r = await app.inject({ method: 'GET', url: `/v1/analytics/progression?exercise_id=${ex}`, headers: h(u) });
+    expect(r.statusCode).toBe(200);
+    const pts = r.json().data.points;
+    expect(pts).toHaveLength(3);
+    expect(pts[2].e1rm).toBeGreaterThan(pts[0].e1rm);
+    // another user's sets for the same exercise must not leak
+    const other = await makeUser();
+    const r2 = await app.inject({ method: 'GET', url: `/v1/analytics/progression?exercise_id=${ex}`, headers: h(other) });
+    expect(r2.json().data.points).toHaveLength(0);
+  });
+  it('volume buckets into ISO weeks; invalid exercise_id 422', async () => {
+    const u = await makeUser();
+    const wid = randomUUID();
+    await app.inject({ method: 'POST', url: '/v1/workouts', headers: h(u, idem()), payload: { id: wid, title: 'd', started_at: day(2) } });
+    await app.inject({ method: 'POST', url: `/v1/workouts/${wid}/sets`, headers: h(u, idem()), payload: { id: randomUUID(), exercise_id: ex, set_index: 0, reps: 10, weight: 50, unit: 'kg', source: 'manual', performed_at: day(2) } });
+    const r = await app.inject({ method: 'GET', url: '/v1/analytics/volume', headers: h(u) });
+    expect(r.statusCode).toBe(200);
+    const weeks = r.json().data.weeks;
+    expect(weeks.length).toBe(1);
+    expect(weeks[0].volumeKg).toBe(500);
+    expect((await app.inject({ method: 'GET', url: '/v1/analytics/progression?exercise_id=nope', headers: h(u) })).statusCode).toBe(422);
+  });
+});

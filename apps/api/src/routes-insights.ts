@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { consistency, muscleRecoveryMap, recommendProgression } from '@repsense/domain';
+import { consistency, muscleRecoveryMap, progressionSeries, recommendProgression, weeklyVolume, type ConfirmedSet } from '@repsense/domain';
 import { HttpError } from './errors.js';
 import { withUser } from './db.js';
 import type { Ctx } from './routes-extra.js';
@@ -54,5 +54,31 @@ export function registerInsightRoutes({ app, pool, authenticate, wrap, parse }: 
       soreness: d.soreness === null ? null : Number(d.soreness),
     });
     return wrap(req, map, 0);
+  });
+  // F23: per-exercise e1RM progression series from the caller's confirmed sets.
+  app.get('/v1/analytics/progression', async (req) => {
+    const userId = await authenticate(req);
+    const q = req.query as { exercise_id?: string };
+    if (!q.exercise_id || !/^[0-9a-f-]{36}$/i.test(q.exercise_id)) throw new HttpError(422, 'validation_failed', 'exercise_id (uuid) is required', [{ field: 'exercise_id', message: 'must be a uuid' }]);
+    const sets = await withUser(pool, userId, (c) =>
+      c.query(`select exercise_id, performed_at, reps, weight, unit from public.workout_sets where exercise_id = $1 order by performed_at limit 2000`, [q.exercise_id])
+        .then((r) => r.rows.map((x) => ({ exerciseId: x.exercise_id, performedAt: new Date(x.performed_at).toISOString(), reps: x.reps, weight: x.weight === null ? null : Number(x.weight), unit: x.unit }) as ConfirmedSet)));
+    return wrap(req, { exercise_id: q.exercise_id, points: progressionSeries(sets, q.exercise_id), unit: 'kg' }, 0);
+  });
+
+  // F24: weekly volume buckets per exercise, kg-normalized.
+  app.get('/v1/analytics/volume', async (req) => {
+    const userId = await authenticate(req);
+    const q = req.query as { exercise_id?: string };
+    const params: unknown[] = [];
+    let where = '';
+    if (q.exercise_id) {
+      if (!/^[0-9a-f-]{36}$/i.test(q.exercise_id)) throw new HttpError(422, 'validation_failed', 'exercise_id must be a uuid', [{ field: 'exercise_id', message: 'must be a uuid' }]);
+      where = 'where exercise_id = $1'; params.push(q.exercise_id);
+    }
+    const sets = await withUser(pool, userId, (c) =>
+      c.query(`select exercise_id, performed_at, reps, weight, unit from public.workout_sets ${where} order by performed_at limit 5000`, params)
+        .then((r) => r.rows.map((x) => ({ exerciseId: x.exercise_id, performedAt: new Date(x.performed_at).toISOString(), reps: x.reps, weight: x.weight === null ? null : Number(x.weight), unit: x.unit }) as ConfirmedSet)));
+    return wrap(req, { weeks: weeklyVolume(sets), unit: 'kg' }, 0);
   });
 }
