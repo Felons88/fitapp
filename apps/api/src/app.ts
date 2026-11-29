@@ -20,9 +20,16 @@ import { registerBodyRoutes } from './routes-body.js';
 import { registerCalendarRoutes } from './routes-calendar.js';
 import { registerAdminRoutes } from './routes-admin.js';
 import { registerGenerateRoutes } from './routes-generate.js';
+import { registerMealRoutes } from './routes-meals.js';
+import type { FoodLookupProvider, FoodPhotoProvider } from '@repsense/providers';
+import type { Ctx } from './routes-extra.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
-export type AppDeps = { pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number };
+export type AppDeps = {
+  pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number;
+  extend?: (ctx: Ctx) => void;
+  providers?: { foodLookup?: FoodLookupProvider; foodPhoto?: FoodPhotoProvider };
+};
 
 const Params = z.object({ id: z.string().uuid() });
 const iso = (d: Date | string | null) => (d === null ? null : new Date(d).toISOString());
@@ -35,7 +42,7 @@ function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {
   throw new HttpError(422, 'validation_failed', 'Invalid request', r.error.issues.map((i) => ({ field: i.path.join('.') || '(root)', message: i.message })));
 }
 
-export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }: AppDeps): FastifyInstance {
+export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, extend, providers }: AppDeps): FastifyInstance {
   const app = Fastify({
     logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] },
     genReqId: (req) => (typeof req.headers['x-request-id'] === 'string' && /^[\w-]{8,64}$/.test(req.headers['x-request-id']) ? req.headers['x-request-id'] : randomUUID()),
@@ -155,6 +162,8 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
   registerCalendarRoutes(ctx);
   registerAdminRoutes(ctx);
   registerGenerateRoutes(ctx);
+  registerMealRoutes(ctx, providers ?? {});
+  extend?.(ctx);
 
   return app;
 }

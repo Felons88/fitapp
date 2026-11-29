@@ -80,3 +80,69 @@ export class SandboxWearable implements WearableProvider {
   async authorize(userId: string) { return userId ? { authorized: true } : { authorized: false, reason: 'missing user' }; }
   async pull(_userId: string, since: string) { return this.samples.filter((s) => s.at > since); }
 }
+
+/** F32: barcode → product lookup. Open Food Facts is a free, keyless API, so the live
+ * adapter is real; photo analysis (F31) remains sandbox until a vision provider key exists. */
+export type FoodItem = {
+  barcode?: string;
+  name: string;
+  brand?: string;
+  servingG?: number;
+  per100g: { kcal?: number; proteinG?: number; carbsG?: number; fatG?: number };
+  source: 'openfoodfacts' | 'sandbox';
+};
+export interface FoodLookupProvider {
+  status(): ProviderStatus;
+  barcode(code: string): Promise<FoodItem | null>;
+  search(query: string): Promise<FoodItem[]>;
+}
+export interface FoodPhotoProvider {
+  status(): ProviderStatus;
+  analyze(imageRef: string): Promise<{ items: { name: string; confidence: number }[]; estimateOnly: true; sandbox: true }>;
+}
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+
+export class OpenFoodFactsLookup implements FoodLookupProvider {
+  constructor(private readonly base = 'https://world.openfoodfacts.org', private readonly f: typeof fetch = fetch) {}
+  status(): ProviderStatus { return { adapter: 'live', provider: 'openfoodfacts', note: 'Free keyless API. Crowd-sourced data — always label attribution and allow user correction.' }; }
+  async barcode(code: string): Promise<FoodItem | null> {
+    const r = await this.f(`${this.base}/api/v2/product/${encodeURIComponent(code)}.json`, { headers: { 'user-agent': 'RepSenseAI/0.1 (nutrition lookup)' } });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { status?: number; product?: Record<string, unknown> };
+    if (j.status !== 1 || !j.product) return null;
+    const p = j.product, n = (p.nutriments ?? {}) as Record<string, unknown>;
+    return {
+      barcode: code,
+      name: String(p.product_name ?? 'Unknown product'),
+      brand: typeof p.brands === 'string' ? p.brands : undefined,
+      servingG: num(p.serving_quantity),
+      per100g: { kcal: num(n['energy-kcal_100g']), proteinG: num(n.proteins_100g), carbsG: num(n.carbohydrates_100g), fatG: num(n.fat_100g) },
+      source: 'openfoodfacts',
+    };
+  }
+  async search(query: string): Promise<FoodItem[]> {
+    const r = await this.f(`${this.base}/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=10`, { headers: { 'user-agent': 'RepSenseAI/0.1 (nutrition lookup)' } });
+    if (!r.ok) return [];
+    const j = (await r.json()) as { products?: Record<string, unknown>[] };
+    return (j.products ?? []).slice(0, 10).map((p) => {
+      const n = (p.nutriments ?? {}) as Record<string, unknown>;
+      return {
+        barcode: typeof p.code === 'string' ? p.code : undefined,
+        name: String(p.product_name ?? 'Unknown product'),
+        brand: typeof p.brands === 'string' ? p.brands : undefined,
+        servingG: num(p.serving_quantity),
+        per100g: { kcal: num(n['energy-kcal_100g']), proteinG: num(n.proteins_100g), carbsG: num(n.carbohydrates_100g), fatG: num(n.fat_100g) },
+        source: 'openfoodfacts' as const,
+      };
+    });
+  }
+}
+
+export class SandboxFoodPhoto implements FoodPhotoProvider {
+  status() { return SB('vision-ai'); }
+  async analyze(imageRef: string) {
+    if (!imageRef) throw new Error('imageRef required');
+    return { items: [] as { name: string; confidence: number }[], estimateOnly: true as const, sandbox: true as const };
+  }
+}

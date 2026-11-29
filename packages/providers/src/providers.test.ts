@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SandboxBilling, SandboxEmail, SandboxLlm, SandboxPush, SandboxStorage, SandboxWearable } from './index.js';
+import { OpenFoodFactsLookup, SandboxBilling, SandboxEmail, SandboxFoodPhoto, SandboxLlm, SandboxPush, SandboxStorage, SandboxWearable } from './index.js';
 
 describe('sandbox provider adapters', () => {
   it('every adapter is labeled sandbox with a disclosure note', () => {
@@ -43,3 +43,42 @@ describe('sandbox provider adapters', () => {
     expect(got).toHaveLength(1);
     expect(got[0]).toMatchObject({ kind: 'resting_hr', source: 'sandbox' });
   });
+
+describe('OpenFoodFactsLookup (F32)', () => {
+  const stubFetch = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
+
+  it('maps a live API product into FoodItem with attribution', async () => {
+    const off = new OpenFoodFactsLookup('https://off.test', stubFetch({
+      status: 1,
+      product: { product_name: 'Test Bar', brands: 'Acme', serving_quantity: 45, code: '123', nutriments: { 'energy-kcal_100g': 400, proteins_100g: 12, carbohydrates_100g: 50, fat_100g: 15 } },
+    }));
+    const item = await off.barcode('123');
+    expect(item?.name).toBe('Test Bar');
+    expect(item?.per100g.proteinG).toBe(12);
+    expect(item?.source).toBe('openfoodfacts');
+    expect(off.status().adapter).toBe('live');
+  });
+  it('returns null for unknown barcode and non-OK responses', async () => {
+    const off = new OpenFoodFactsLookup('https://off.test', stubFetch({ status: 0 }));
+    expect(await off.barcode('999')).toBeNull();
+    const off404 = new OpenFoodFactsLookup('https://off.test', stubFetch({}, false));
+    expect(await off404.barcode('999')).toBeNull();
+  });
+  it('search maps up to 10 products', async () => {
+    const off = new OpenFoodFactsLookup('https://off.test', stubFetch({ products: Array.from({ length: 15 }, (_, i) => ({ product_name: `P${i}`, code: `${i}`, nutriments: {} })) }));
+    const r = await off.search('bars');
+    expect(r).toHaveLength(10);
+    expect(r[0]!.name).toBe('P0');
+  });
+});
+
+describe('SandboxFoodPhoto (F31)', () => {
+  it('is labeled sandbox and never fabricates detections', async () => {
+    const p = new SandboxFoodPhoto();
+    expect(p.status().adapter).toBe('sandbox');
+    const r = await p.analyze('img-1');
+    expect(r.items).toEqual([]);
+    expect(r.sandbox).toBe(true);
+    await expect(p.analyze('')).rejects.toThrow();
+  });
+});
