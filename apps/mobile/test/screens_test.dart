@@ -442,6 +442,8 @@ void main() {
 
       expect(find.text('2-week streak'), findsOneWidget);
       expect(find.text('Weekly volume'), findsOneWidget);
+      // Records sits below the nav-card rows — scroll it into view first.
+      await tester.scrollUntilVisible(find.text('Records'), 200);
       expect(find.text('Records'), findsOneWidget);
       expect(find.text('Bench Press'), findsOneWidget); // record name
       // Achievements sits below the fold — scroll the lazy list to it.

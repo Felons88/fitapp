@@ -32,6 +32,12 @@ import '../nutrition/nutrition_screen.dart';
 import '../nutrition/nutrition_service.dart';
 import '../photos/photos_screen.dart';
 import '../photos/photos_service.dart';
+import '../plans/plans_screen.dart';
+import '../plans/plans_service.dart';
+import '../programs/programs_screen.dart';
+import '../programs/programs_service.dart';
+import '../records/records_screen.dart';
+import '../records/records_service.dart';
 import '../reports/reports_screen.dart';
 import '../reports/reports_service.dart';
 import '../scan/scan_screen.dart';
@@ -44,6 +50,7 @@ import '../voice/voice_screen.dart';
 import '../voice/voice_service.dart';
 import 'achievements_screen.dart';
 import 'progress_service.dart';
+import 'streak_screen.dart';
 
 /// Bundle of everything the screen loads in one go.
 class _ProgressBundle {
@@ -79,6 +86,9 @@ class ProgressScreen extends StatefulWidget {
     this.voice,
     this.scan,
     this.meals,
+    this.programs,
+    this.plans,
+    this.records,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -124,6 +134,16 @@ class ProgressScreen extends StatefulWidget {
 
   /// Feeds the pushed Meal plan route (F34/F35); null in bare test shells.
   final MealsService? meals;
+
+  /// Feeds the pushed Programs route (F19); null in bare test shells.
+  final ProgramsService? programs;
+
+  /// Feeds the pushed Plans route (F16 substitutions); null in bare test
+  /// shells.
+  final PlansService? plans;
+
+  /// Feeds the pushed Records route (F22); null in bare test shells.
+  final RecordsService? records;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -304,6 +324,38 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => MealsScreen(service: service)));
   }
 
+  // F19/F16/F22/F42 ride the same pushed-route pattern: the five-tab cap
+  // leaves no room for them either.
+  void _openPrograms() {
+    final service = widget.programs;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ProgramsScreen(service: service)));
+  }
+
+  void _openPlans() {
+    final service = widget.plans;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) =>
+            PlansScreen(service: service, catalog: widget.catalog)));
+  }
+
+  void _openRecords() {
+    final service = widget.records;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) =>
+            RecordsScreen(service: service, catalog: widget.catalog)));
+  }
+
+  void _openStreak() {
+    final service = widget.service;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => StreakScreen(service: service)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -372,6 +424,48 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     icon: Icons.restaurant_menu_outlined,
                     label: 'Meal plan',
                     onTap: _openMeals,
+                  ),
+                ),
+            ]),
+          if (widget.programs != null || widget.plans != null)
+            Row(children: [
+              if (widget.programs != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.military_tech_outlined,
+                    label: 'Programs',
+                    onTap: _openPrograms,
+                  ),
+                ),
+              if (widget.programs != null && widget.plans != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.plans != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.calendar_view_week_outlined,
+                    label: 'Plans',
+                    onTap: _openPlans,
+                  ),
+                ),
+            ]),
+          if (widget.records != null || widget.service != null)
+            Row(children: [
+              if (widget.records != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.emoji_events_outlined,
+                    label: 'Records',
+                    onTap: _openRecords,
+                  ),
+                ),
+              if (widget.records != null && widget.service != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.service != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.local_fire_department_outlined,
+                    label: 'Streak',
+                    onTap: _openStreak,
                   ),
                 ),
             ]),
@@ -514,6 +608,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
               widget.voice != null ||
               widget.scan != null ||
               widget.meals != null ||
+              widget.programs != null ||
+              widget.plans != null ||
+              widget.records != null ||
               widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),

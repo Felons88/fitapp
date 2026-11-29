@@ -30,7 +30,14 @@ import '../features/offline/sync.dart';
 import '../features/photos/compare_screen.dart';
 import '../features/photos/photos_screen.dart';
 import '../features/photos/photos_service.dart';
+import '../features/plans/plans_screen.dart';
+import '../features/plans/plans_service.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/programs/programs_screen.dart';
+import '../features/programs/programs_service.dart';
+import '../features/progress/streak_screen.dart';
+import '../features/records/records_screen.dart';
+import '../features/records/records_service.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/reports/reports_service.dart';
 import '../features/progress/progress_screen.dart';
@@ -104,6 +111,11 @@ GoRouter buildRouter({
   // estimate; F34/F35 â€” meal plan + day totals vs targets.
   final scan = api == null ? null : ScanService(api);
   final meals = api == null ? null : MealsService(api);
+  // F19 career programs, F16 plan exercise substitutions, F22 records
+  // (RecordsService delegates to ProgressService's /v1/progress records).
+  final programs = api == null ? null : ProgramsService(api);
+  final plans = api == null ? null : PlansService(api);
+  final records = api == null ? null : RecordsService(api);
 
   return GoRouter(
       initialLocation: '/home',
@@ -121,7 +133,7 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine, progression: progression))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals, programs: programs, plans: plans, records: records))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -152,6 +164,14 @@ GoRouter buildRouter({
         // the Nutrition screen stays the per-day logger it already is.
         GoRoute(path: '/scan', builder: (c, s) => ScanScreen(service: scan, nutrition: nutrition)),
         GoRoute(path: '/meals', builder: (c, s) => MealsScreen(service: meals)),
+        // F19 program catalog + detail; F16 plan list + detail (exercise
+        // swaps live inside the plan detail); F22 records; F42 streak detail.
+        GoRoute(path: '/programs', builder: (c, s) => ProgramsScreen(service: programs)),
+        GoRoute(path: '/programs/:id', builder: (c, s) => ProgramDetailScreen(service: programs, templateId: s.pathParameters['id']!)),
+        GoRoute(path: '/plans', builder: (c, s) => PlansScreen(service: plans, catalog: catalog)),
+        GoRoute(path: '/plans/:id', builder: (c, s) => PlanDetailScreen(service: plans, planId: s.pathParameters['id']!, catalog: catalog)),
+        GoRoute(path: '/records', builder: (c, s) => RecordsScreen(service: records, catalog: catalog)),
+        GoRoute(path: '/streak', builder: (c, s) => StreakScreen(service: progress)),
       ],
     );
 }
