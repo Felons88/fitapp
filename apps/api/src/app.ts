@@ -8,6 +8,7 @@ import { ConfirmSet, CreateWorkout, IdempotencyKeyHeader, IfMatchHeader, PatchWo
 import type { Verifier } from './auth.js';
 import { withUser } from './db.js';
 import { HttpError, fromPg } from './errors.js';
+import { registerExtraRoutes } from './routes-extra.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
 export type AppDeps = { pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number };
@@ -50,6 +51,14 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
     const h = req.headers.authorization;
     if (!h?.startsWith('Bearer ')) throw new HttpError(401, 'unauthenticated', 'Missing bearer token');
     try { return (await verify(h.slice(7))).userId; } catch { throw new HttpError(401, 'unauthenticated', 'Invalid or expired token'); }
+  };
+  const recentAuthAgeSeconds = async (req: FastifyRequest): Promise<number> => {
+    const h = req.headers.authorization;
+    if (!h?.startsWith('Bearer ')) throw new HttpError(401, 'unauthenticated', 'Missing bearer token');
+    try {
+      const { iat } = await verify(h.slice(7));
+      return iat === undefined ? Number.POSITIVE_INFINITY : Math.floor(Date.now() / 1000) - iat;
+    } catch { throw new HttpError(401, 'unauthenticated', 'Invalid or expired token'); }
   };
   const idemKey = (req: FastifyRequest) => parse(IdempotencyKeyHeader, req.headers['idempotency-key']);
 
@@ -117,6 +126,8 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
     });
     return reply.status(out.status).send(out.body);
   });
+
+  registerExtraRoutes({ app, pool, authenticate, recentAuthAgeSeconds, mutate, wrap, idemKey, parse });
 
   return app;
 }

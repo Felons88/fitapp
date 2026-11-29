@@ -21,6 +21,7 @@ export function fromPg(e: unknown): HttpError | undefined {
     case '23505': return new HttpError(409, 'conflict', 'Resource already exists');
     case '23503': return new HttpError(422, 'validation_failed', 'Referenced resource does not exist');
     case '23514': case '22023': case '22P02': return new HttpError(422, 'validation_failed', 'Invalid value');
+    case '53400': return new HttpError(429, 'quota_exceeded', 'Usage quota exceeded for this period');
     case '55000': return new HttpError(409, 'conflict', 'Resource is closed');
     default: return undefined;
   }

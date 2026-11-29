@@ -33,6 +33,7 @@ jobs:
       - run: supabase test db
       - run: pnpm --filter @repsense/contracts test
       - run: pnpm --filter @repsense/api test
+      - run: pnpm --filter @repsense/worker test
       - run: pnpm openapi && git diff --exit-code openapi/openapi.json
 
   web:
