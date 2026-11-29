@@ -5,16 +5,20 @@ import {
   foodEntryPayload,
   getHydrationDay,
   getNutritionDay,
+  getPlan,
   isoWeekStart,
   isWorkoutStatus,
+  listPlans,
   listWorkouts,
   localDateYmd,
   normalizeHydrationDay,
   normalizeNutritionDay,
   parseFoodInput,
+  planExerciseRows,
   sessionsThisWeek,
   waterEntryPayload,
   WATER_QUICK_ADD_ML,
+  type Plan,
 } from "./data";
 
 const jsonResponse = (status: number, body: unknown) =>
@@ -189,5 +193,61 @@ describe("decodeSessionEmail (display only)", () => {
     expect(decodeSessionEmail("a.!!!.c")).toBeNull();
     expect(decodeSessionEmail(undefined)).toBeNull();
     expect(decodeSessionEmail("")).toBeNull();
+  });
+});
+
+const samplePlan: Plan = {
+  id: "p-1",
+  name: "Push/pull",
+  goal: "general",
+  archived: false,
+  version: 3,
+  days: [
+    {
+      id: "d-2",
+      position: 1,
+      name: "Day 2 — pull",
+      exercises: [
+        { id: "e-3", exercise_id: "x-3", position: 0, target_sets: 3, rep_min: 8, rep_max: 12, rest_seconds: 90 },
+        { id: "e-4", exercise_id: "x-4", position: 1, target_sets: 3, rep_min: 10, rep_max: 15, rest_seconds: 60 },
+      ],
+    },
+    {
+      id: "d-1",
+      position: 0,
+      name: "Day 1 — push",
+      exercises: [{ id: "e-1", exercise_id: "x-1", position: 0, target_sets: 4, rep_min: 5, rep_max: 8, rest_seconds: 120 }],
+    },
+  ],
+};
+
+describe("planExerciseRows", () => {
+  it("flattens days in position order with day names attached", () => {
+    const rows = planExerciseRows(samplePlan);
+    expect(rows.map((r) => r.entry.id)).toEqual(["e-1", "e-3", "e-4"]);
+    expect(rows[0].dayName).toBe("Day 1 — push");
+    expect(rows[1].dayName).toBe("Day 2 — pull");
+  });
+
+  it("returns an empty list for a plan with no days", () => {
+    expect(planExerciseRows({ ...samplePlan, days: [] })).toEqual([]);
+  });
+});
+
+describe("plan fetchers", () => {
+  it("listPlans hits /v1/plans and unwraps the array", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { data: [samplePlan], version: 0, request_id: "pl1" }));
+    const out = await listPlans("jwt", { fetchImpl });
+    expect(out.data[0].days).toHaveLength(2);
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string];
+    expect(url).toMatch(/\/v1\/plans$/);
+  });
+
+  it("getPlan encodes the id in the path", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { data: samplePlan, version: 3, request_id: "pl2" }));
+    const out = await getPlan("jwt", "p-1", { fetchImpl });
+    expect(out.data.version).toBe(3);
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string];
+    expect(url).toMatch(/\/v1\/plans\/p-1$/);
   });
 });

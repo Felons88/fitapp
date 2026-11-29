@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api";
 import { isWorkoutStatus, listWorkouts, WORKOUT_STATUSES, type WorkoutStatus } from "@/lib/data";
 import { ApiDown, LoadingCards, SignInRequired } from "../_components/data-states";
 import { WorkoutTable } from "./workout-table";
+import { PlansSection } from "./plans-section";
 
 export const metadata: Metadata = {
   title: "Workouts",
@@ -123,6 +124,10 @@ export default function WorkoutsPage({ searchParams }: PageProps<"/app/workouts"
 
       <Suspense fallback={<LoadingCards count={3} label="Loading workouts" />}>
         <WorkoutsData searchParams={searchParams} />
+      </Suspense>
+
+      <Suspense fallback={<LoadingCards count={1} label="Loading plans" />}>
+        <PlansSection />
       </Suspense>
     </div>
   );

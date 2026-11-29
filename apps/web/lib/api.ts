@@ -1101,3 +1101,511 @@ export function getVolumeAnalytics(token: string, exerciseId?: string, opts: Par
   const q = exerciseId ? `?exercise_id=${encodeURIComponent(exerciseId)}` : "";
   return apiFetch<VolumeResult>(`/v1/analytics/volume${q}`, { ...opts, token });
 }
+
+// ---- Program templates (F19; mirrors contracts/src/programs.ts + routes-programs.ts) ----
+
+/** Mirrors `ProgramCareerArea`. */
+export const PROGRAM_CAREER_AREAS = ["military", "firefighting", "law_enforcement", "general_tactical"] as const;
+export type ProgramCareerArea = (typeof PROGRAM_CAREER_AREAS)[number];
+
+/** Mirrors `ProgramLevel`. */
+export const PROGRAM_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+export type ProgramLevel = (typeof PROGRAM_LEVELS)[number];
+
+/** Mirrors `ProgramEnrollmentStatus`. */
+export const PROGRAM_ENROLLMENT_STATUSES = ["active", "completed", "dropped"] as const;
+export type ProgramEnrollmentStatus = (typeof PROGRAM_ENROLLMENT_STATUSES)[number];
+
+/** Mirrors `ProgramTemplate`. `source_label` is null for general conditioning — never imply an official standard. */
+export type ProgramTemplate = {
+  id: string;
+  slug: string;
+  title: string;
+  career_area: ProgramCareerArea;
+  description: string;
+  source_label: string | null;
+  source_version: string | null;
+  weeks: number;
+  level: ProgramLevel;
+  version: number;
+};
+
+/** Mirrors `ProgramExercise` inside a `ProgramDay`. */
+export type ProgramDayExercise = { name: string; sets: number; reps: number; equipment: string };
+
+/** Mirrors `ProgramDay` — one session inside a program week. */
+export type ProgramDay = {
+  id: string;
+  week: number;
+  day_index: number;
+  title: string;
+  exercises: ProgramDayExercise[];
+};
+
+/** Mirrors `ProgramDetail` — the envelope `data` of GET /v1/programs/:id. */
+export type ProgramDetail = ProgramTemplate & { days: ProgramDay[] };
+
+/** Mirrors `ProgramEnrollment` — the envelope `data` of enroll/complete/drop responses. */
+export type ProgramEnrollment = {
+  id: string;
+  owner_id: string;
+  template_id: string;
+  plan_id: string | null;
+  status: ProgramEnrollmentStatus;
+  started_on: string;
+  version: number;
+};
+
+/** GET /v1/programs — the published template catalog, ordered by career area then title. */
+export function listProgramTemplates(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ProgramTemplate[]>("/v1/programs", { ...opts, token });
+}
+
+/** GET /v1/programs/:id — one template plus its ordered program days. 404 for unknown/unpublished ids. */
+export function getProgramTemplate(token: string, templateId: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ProgramDetail>(`/v1/programs/${encodeURIComponent(templateId)}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/programs/:id/enroll — adopts a published template; the API creates a
+ * plan + plan_days tree so the program appears in GET /v1/plans. `enrollmentId`
+ * is the client-generated row id and `idempotencyKey` the operation id, so a
+ * retry replays the stored response. The API returns 409 when an active
+ * enrollment already exists for this template.
+ */
+export function enrollProgram(token: string, templateId: string, enrollmentId: string, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ProgramEnrollment>(`/v1/programs/${encodeURIComponent(templateId)}/enroll`, {
+    ...opts,
+    token,
+    method: "POST",
+    body: { id: enrollmentId },
+    idempotencyKey,
+  });
+}
+
+/**
+ * POST /v1/programs/enrollments/:id/{complete,drop} — terminal transitions on an
+ * 'active' enrollment, optimistic-locked by If-Match (the enrollment version last
+ * read). A stale version or non-active enrollment returns 409 `conflict`.
+ */
+export function transitionProgramEnrollment(
+  token: string,
+  enrollmentId: string,
+  to: "completed" | "dropped",
+  ifMatchVersion: number,
+  idempotencyKey: string,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  return apiFetch<ProgramEnrollment>(`/v1/programs/enrollments/${encodeURIComponent(enrollmentId)}/${to === "completed" ? "complete" : "drop"}`, {
+    ...opts,
+    token,
+    method: "POST",
+    ifMatch: ifMatchVersion,
+    idempotencyKey,
+  });
+}
+
+// ---- Exercise substitutions (F16; mirrors contracts/src/training.ts + routes-training.ts) ----
+
+/** Mirrors `SubstituteReason`. */
+export const SUBSTITUTE_REASONS = ["equipment", "injury", "preference"] as const;
+export type SubstituteReason = (typeof SUBSTITUTE_REASONS)[number];
+
+export function isSubstituteReason(value: unknown): value is SubstituteReason {
+  return typeof value === "string" && (SUBSTITUTE_REASONS as readonly string[]).includes(value);
+}
+
+/** Mirrors `ExerciseSubstitute` — one published substitution rule for an exercise. */
+export type ExerciseSubstitute = {
+  id: string;
+  exercise_id: string;
+  name: string;
+  reason_code: SubstituteReason;
+  note: string | null;
+  provisional: boolean;
+};
+
+/** Mirrors `PlanExerciseEntry` — the updated row after a swap. */
+export type PlanExerciseEntry = {
+  id: string;
+  plan_day_id: string;
+  exercise_id: string;
+  position: number;
+  target_sets: number;
+  rep_min: number;
+  rep_max: number;
+  rest_seconds: number;
+  version: number;
+};
+
+/** Mirrors `SubstitutionResult` — the envelope `data` of the substitute POST. */
+export type SubstitutionResult = {
+  entry: PlanExerciseEntry;
+  substitution: {
+    id: string;
+    plan_exercise_id: string;
+    from_exercise_id: string;
+    to_exercise_id: string;
+    reason_code: SubstituteReason;
+    created_at: string;
+  };
+};
+
+/** GET /v1/exercises/:id/substitutes — published rules for one exercise; `reason` narrows to one reason_code. */
+export function listExerciseSubstitutes(token: string, exerciseId: string, reason?: SubstituteReason, opts: Partial<ApiFetchOptions> = {}) {
+  const q = reason ? `?reason=${encodeURIComponent(reason)}` : "";
+  return apiFetch<ExerciseSubstitute[]>(`/v1/exercises/${encodeURIComponent(exerciseId)}/substitutes${q}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/plans/:plan_id/exercises/:entry_id/substitute — swaps one plan entry
+ * for an allowed substitute, guarded by If-Match on the PLAN version (the
+ * aggregate bumped server-side). The API returns 409 `conflict` for a stale
+ * plan version and 422 when no published rule covers the exercise pair.
+ */
+export function substitutePlanExercise(
+  token: string,
+  planId: string,
+  entryId: string,
+  toExerciseId: string,
+  ifMatchVersion: number,
+  idempotencyKey: string,
+  reasonCode?: SubstituteReason,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  const body: { to_exercise_id: string; reason_code?: SubstituteReason } = { to_exercise_id: toExerciseId };
+  if (reasonCode !== undefined) body.reason_code = reasonCode;
+  return apiFetch<SubstitutionResult>(
+    `/v1/plans/${encodeURIComponent(planId)}/exercises/${encodeURIComponent(entryId)}/substitute`,
+    { ...opts, token, method: "POST", body, ifMatch: ifMatchVersion, idempotencyKey },
+  );
+}
+
+// ---- Recovery & readiness (F37/F38; mirrors domain recovery-map.ts/readiness.ts + routes-health.ts/routes-insights.ts) ----
+
+/** Mirrors `MuscleGroup` in packages/domain/src/recovery-map.ts. */
+export const MUSCLE_GROUPS = ["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "glutes", "calves", "core"] as const;
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
+
+/** Mirrors `MuscleStatus` — an estimated recovery state, not a measurement. */
+export const MUSCLE_STATUSES = ["recovered", "recovering", "fatigued"] as const;
+export type MuscleStatus = (typeof MUSCLE_STATUSES)[number];
+
+/** Mirrors `MuscleEstimate` — one chip of the recovery map. */
+export type MuscleEstimate = { muscle: MuscleGroup; status: MuscleStatus; score: number; basis: string };
+
+/** Envelope `data` of GET /v1/recovery/map — estimates from the last 7 days of load plus the latest check-in. */
+export type RecoveryMap = { muscles: MuscleEstimate[]; disclaimer: string };
+
+/** Mirrors the recovery_checkins row returned by GET /v1/recovery/checkins/:date (404 when none exists for the date). */
+export type RecoveryCheckin = {
+  id: string;
+  owner_id: string;
+  local_date: string;
+  sleep_hours: number | null;
+  energy: number | null;
+  soreness: number | null;
+  pain_reported: boolean;
+  version: number;
+};
+
+/** Mirrors `ReadinessOut` in contracts/src/nutrition.ts — `score`/`label` are absent when status is 'unknown'. */
+export type ReadinessResult = {
+  status: "unknown" | "scored";
+  score?: number;
+  label?: "low" | "moderate" | "high";
+  confidence: number;
+  missing: string[];
+  stop_guidance: boolean;
+  explanation: string;
+  recorded_at: string;
+};
+
+/** Envelope `data` of POST /v1/recovery/checkins. */
+export type CheckinResponse = { checkin_id: string; readiness: ReadinessResult };
+
+export type CheckinInput = {
+  local_date: string;
+  sleep_hours: number | null;
+  energy: number | null;
+  soreness: number | null;
+  pain_reported: boolean;
+};
+
+/**
+ * Validates client-controlled check-in input against the `CheckIn` contract
+ * (local_date YYYY-MM-DD; sleep_hours 0–24, energy/soreness ints 1–5 — each
+ * optional; pain_reported boolean). Empty/omitted signals fall back to null:
+ * the API scores what's present and reports the rest as missing.
+ */
+export function parseCheckinInput(raw: unknown): { ok: true; value: CheckinInput } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (!isDateOnly(r.local_date)) {
+    return { ok: false, message: "Check-in date must be a valid calendar date (YYYY-MM-DD)." };
+  }
+  const opt = (v: unknown, name: string, integer: boolean, lo: number, hi: number): { ok: true; value: number | null } | { ok: false; message: string } => {
+    if (v === undefined || v === null || v === "") return { ok: true, value: null };
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < lo || n > hi || (integer && !Number.isInteger(n))) {
+      return { ok: false, message: `${name} must be a ${integer ? "whole " : ""}number between ${lo} and ${hi}.` };
+    }
+    return { ok: true, value: n };
+  };
+  const sleep = opt(r.sleep_hours, "Sleep hours", false, 0, 24);
+  if (!sleep.ok) return sleep;
+  const energy = opt(r.energy, "Energy", true, 1, 5);
+  if (!energy.ok) return energy;
+  const soreness = opt(r.soreness, "Soreness", true, 1, 5);
+  if (!soreness.ok) return soreness;
+  if (r.pain_reported !== undefined && typeof r.pain_reported !== "boolean") {
+    return { ok: false, message: "pain_reported must be a boolean." };
+  }
+  return {
+    ok: true,
+    value: {
+      local_date: r.local_date,
+      sleep_hours: sleep.value,
+      energy: energy.value,
+      soreness: soreness.value,
+      pain_reported: r.pain_reported === true,
+    },
+  };
+}
+
+/** GET /v1/recovery/map — per-muscle estimated readiness for the last 7 days. Advisory only; render `disclaimer`. */
+export function getRecoveryMap(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<RecoveryMap>("/v1/recovery/map", { ...opts, token });
+}
+
+/** GET /v1/recovery/checkins/:date — the stored row for one local date. 404 `not_found` means no check-in yet. */
+export function getRecoveryCheckin(token: string, localDate: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<RecoveryCheckin>(`/v1/recovery/checkins/${encodeURIComponent(localDate)}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/recovery/checkins — records (or updates, same local_date upserts)
+ * today's check-in and returns the computed readiness heuristic. `checkin.id`
+ * is the client-generated row id and `idempotencyKey` the operation id.
+ * Readiness is a transparent heuristic, not a medical assessment — render
+ * `explanation` verbatim.
+ */
+export function submitRecoveryCheckin(token: string, checkin: { id: string } & CheckinInput, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  const body: Record<string, unknown> = { id: checkin.id, local_date: checkin.local_date, pain_reported: checkin.pain_reported };
+  if (checkin.sleep_hours !== null) body.sleep_hours = checkin.sleep_hours;
+  if (checkin.energy !== null) body.energy = checkin.energy;
+  if (checkin.soreness !== null) body.soreness = checkin.soreness;
+  return apiFetch<CheckinResponse>("/v1/recovery/checkins", { ...opts, token, method: "POST", body, idempotencyKey });
+}
+
+// ---- Progression suggestion (F17; mirrors domain progression.ts + routes-insights.ts) ----
+
+/** Mirrors `Recommendation.action` — 'insufficient_data' means not enough logged sets yet. */
+export const PROGRESSION_ACTIONS = ["increase", "hold", "decrease", "insufficient_data"] as const;
+export type ProgressionAction = (typeof PROGRESSION_ACTIONS)[number];
+
+/**
+ * Envelope `data` of POST /v1/progression/suggest — an advisory suggestion only.
+ * `weightKg` is null for 'insufficient_data' and 'hold' answers with no working
+ * weight. Always render `disclaimer` verbatim; never present as a command.
+ */
+export type ProgressionSuggestion = {
+  action: ProgressionAction;
+  weightKg: number | null;
+  reason: string;
+  confidence: "low" | "medium" | "high";
+  disclaimer: string;
+};
+
+export type SuggestInput = { exercise_id: string; rep_min: number; rep_max: number; pain_reported: boolean };
+
+/**
+ * Validates the progression-suggestion form against the route's SuggestBody
+ * schema (exercise_id uuid, rep_min/rep_max ints 1–100, rep_max >= rep_min,
+ * pain_reported boolean defaulting to false).
+ */
+export function parseSuggestInput(raw: unknown): { ok: true; value: SuggestInput } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (!isUuid(r.exercise_id)) {
+    return { ok: false, message: "Pick an exercise to get a suggestion for." };
+  }
+  const rep = (v: unknown, name: string): { ok: true; value: number } | { ok: false; message: string } => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 100) {
+      return { ok: false, message: `${name} must be a whole number between 1 and 100.` };
+    }
+    return { ok: true, value: n };
+  };
+  const min = rep(r.rep_min, "Minimum reps");
+  if (!min.ok) return min;
+  const max = rep(r.rep_max, "Maximum reps");
+  if (!max.ok) return max;
+  if (max.value < min.value) {
+    return { ok: false, message: "Maximum reps must be greater than or equal to minimum reps." };
+  }
+  if (r.pain_reported !== undefined && typeof r.pain_reported !== "boolean") {
+    return { ok: false, message: "pain_reported must be a boolean." };
+  }
+  return { ok: true, value: { exercise_id: r.exercise_id, rep_min: min.value, rep_max: max.value, pain_reported: r.pain_reported === true } };
+}
+
+/**
+ * POST /v1/progression/suggest — a bounded suggestion computed from the caller's
+ * own logged sets. Read-only despite the POST; no idempotency key required.
+ * Advisory only — the API never applies the suggested weight.
+ */
+export function suggestProgression(token: string, input: SuggestInput, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ProgressionSuggestion>("/v1/progression/suggest", { ...opts, token, method: "POST", body: input });
+}
+
+// ---- Fitness assessments (F30; mirrors domain assessments.ts + routes-assessments.ts) ----
+
+/** Mirrors `AssessmentProtocol.metric`. */
+export const ASSESSMENT_METRICS = ["reps", "seconds", "cm"] as const;
+export type AssessmentMetric = (typeof ASSESSMENT_METRICS)[number];
+
+/** Mirrors `AssessmentProtocol.direction` — whether a bigger or smaller number is better. */
+export const ASSESSMENT_DIRECTIONS = ["higher", "lower"] as const;
+export type AssessmentDirection = (typeof ASSESSMENT_DIRECTIONS)[number];
+
+/** Mirrors `AssessmentProtocol` — one approved benchmark protocol from the fixed catalog. */
+export type AssessmentProtocol = {
+  code: string;
+  name: string;
+  metric: AssessmentMetric;
+  direction: AssessmentDirection;
+  min: number;
+  max: number;
+  instructions: string;
+};
+
+/** Mirrors the `conditions` object on a result row (fatigued flag + free-text notes). */
+export type AssessmentConditions = { fatigued?: boolean; notes?: string };
+
+/** Mirrors the rowOut projection in routes-assessments.ts — one logged result. */
+export type AssessmentResult = {
+  id: string;
+  protocol: string;
+  value: number;
+  metric: AssessmentMetric;
+  conditions: AssessmentConditions;
+  local_date: string;
+  created_at: string;
+  version: number;
+};
+
+/**
+ * Envelope `data` of GET /v1/assessments/:protocol/compare. 'baseline' = one
+ * result so far; 'compared' = latest vs previous with a direction-aware
+ * `improved` flag and an optional `caveat` (render verbatim when non-null).
+ * The API returns 404 instead of a payload when the protocol has no results.
+ */
+export type AssessmentComparison =
+  | { status: "baseline"; protocol: string; value: number }
+  | { status: "compared"; protocol: string; latest: number; previous: number; delta: number; improved: boolean; caveat: string | null };
+
+/** Envelope `data` of GET /v1/assessments/protocols. */
+export type AssessmentProtocolList = { protocols: AssessmentProtocol[] };
+
+/** Envelope `data` of GET /v1/assessments. */
+export type AssessmentResultList = { results: AssessmentResult[] };
+
+const PROTOCOL_CODE_RE = /^[a-z][a-z0-9_]{1,40}$/;
+
+/** True for a catalog protocol code (lowercase slug 2–41 chars, matching the route's regex). */
+export function isProtocolCode(value: unknown): value is string {
+  return typeof value === "string" && PROTOCOL_CODE_RE.test(value);
+}
+
+export const ASSESSMENT_NOTES_MAX = 500;
+
+export type AssessmentInput = { protocol: string; value: number; local_date: string; conditions: AssessmentConditions };
+
+/**
+ * Validates client-controlled result-form input against the `CreateResult`
+ * contract: protocol must be a catalog code (validated against the fetched
+ * `protocols` so the min/max range check can run client-side too), value a
+ * finite number inside the protocol range, local_date strict YYYY-MM-DD,
+ * notes trimmed to 500 chars, fatigued a boolean (omitted when false).
+ */
+export function parseAssessmentInput(
+  raw: unknown,
+  protocols: AssessmentProtocol[],
+): { ok: true; value: AssessmentInput } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const protocol = protocols.find((p) => p.code === r.protocol);
+  if (!protocol) {
+    return { ok: false, message: "Pick an assessment protocol from the catalog." };
+  }
+  const value = Number(r.value);
+  if (!Number.isFinite(value)) {
+    return { ok: false, message: `Value must be a number (${protocol.min}–${protocol.max} ${protocol.metric}).` };
+  }
+  if (value < protocol.min || value > protocol.max) {
+    return { ok: false, message: `Value must be ${protocol.min}–${protocol.max} ${protocol.metric} for ${protocol.name}.` };
+  }
+  if (!isDateOnly(r.local_date)) {
+    return { ok: false, message: "Result date must be a valid calendar date (YYYY-MM-DD)." };
+  }
+  const conditions: AssessmentConditions = {};
+  if (r.fatigued === true) conditions.fatigued = true;
+  else if (r.fatigued !== undefined && typeof r.fatigued !== "boolean") {
+    return { ok: false, message: "fatigued must be a boolean." };
+  }
+  if (typeof r.notes === "string") {
+    const notes = r.notes.trim();
+    if (notes.length > ASSESSMENT_NOTES_MAX) {
+      return { ok: false, message: `Notes must be ${ASSESSMENT_NOTES_MAX} characters or fewer.` };
+    }
+    if (notes.length > 0) conditions.notes = notes;
+  }
+  return { ok: true, value: { protocol: protocol.code, value, local_date: r.local_date, conditions } };
+}
+
+/** GET /v1/assessments/protocols — the fixed benchmark catalog (published; same for every caller). */
+export function listAssessmentProtocols(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<AssessmentProtocolList>("/v1/assessments/protocols", { ...opts, token });
+}
+
+/** GET /v1/assessments — the caller's results oldest-first; `protocol` narrows to one catalog code. */
+export function listAssessments(token: string, protocol?: string, opts: Partial<ApiFetchOptions> = {}) {
+  const q = protocol ? `?protocol=${encodeURIComponent(protocol)}` : "";
+  return apiFetch<AssessmentResultList>(`/v1/assessments${q}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/assessments — records one result. `result.id` is the client-generated
+ * row id and `idempotencyKey` the operation id (the API stores it as
+ * client_operation_id), so a retried submit replays instead of double-logging.
+ * The API re-validates value against the protocol range server-side (422).
+ */
+export function createAssessment(
+  token: string,
+  result: { id: string } & AssessmentInput,
+  idempotencyKey: string,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  const body: Record<string, unknown> = { id: result.id, protocol: result.protocol, value: result.value, local_date: result.local_date };
+  if (result.conditions.fatigued !== undefined || result.conditions.notes !== undefined) {
+    body.conditions = result.conditions;
+  }
+  return apiFetch<AssessmentResult>("/v1/assessments", { ...opts, token, method: "POST", body, idempotencyKey });
+}
+
+/**
+ * GET /v1/assessments/:protocol/compare — latest vs previous within one
+ * protocol. Returns 'baseline' with a single result; 404 when the protocol has
+ * no results yet (callers treat 404 as "no history", not an error).
+ */
+export function compareAssessments(token: string, protocol: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<AssessmentComparison>(`/v1/assessments/${encodeURIComponent(protocol)}/compare`, { ...opts, token });
+}
+
+/** DELETE /v1/assessments/:id — removes one result row; 404 when it doesn't exist. Idempotency-Key required. */
+export function deleteAssessment(token: string, resultId: string, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<{ id: string; deleted: true }>(`/v1/assessments/${encodeURIComponent(resultId)}`, {
+    ...opts,
+    token,
+    method: "DELETE",
+    idempotencyKey,
+  });
+}

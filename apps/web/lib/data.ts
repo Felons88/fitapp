@@ -103,6 +103,42 @@ export type EarnedAchievement = { code: string; earned_at: string };
 export type AvailableAchievement = { code: string; name: string; description: string; category: string };
 export type Achievements = { earned: EarnedAchievement[]; available: AvailableAchievement[] };
 
+// ---- Training plans (routes-plans.ts loadPlan projection) ----
+
+/** Mirrors the plan_exercises row inside `PlanDay` (loadPlan in routes-plans.ts). */
+export type PlanExercise = {
+  id: string;
+  exercise_id: string;
+  position: number;
+  target_sets: number;
+  rep_min: number;
+  rep_max: number;
+  rest_seconds: number;
+};
+
+/** One day of a plan; `exercises` are position-ordered. */
+export type PlanDay = { id: string; position: number; name: string; exercises: PlanExercise[] };
+
+/** Envelope `data` of GET /v1/plans and GET /v1/plans/:id — unarchived plans, newest first. */
+export type Plan = { id: string; name: string; goal: string | null; archived: boolean; version: number; days: PlanDay[] };
+
+/** One flattened exercise row of a plan — day context plus the entry the swap API needs. */
+export type PlanExerciseRow = { dayName: string; dayPosition: number; entry: PlanExercise };
+
+/**
+ * Flattens a plan tree into display rows: every exercise annotated with its
+ * day name, ordered by day position then exercise position.
+ */
+export function planExerciseRows(plan: Plan): PlanExerciseRow[] {
+  const rows: PlanExerciseRow[] = [];
+  for (const day of [...plan.days].sort((a, b) => a.position - b.position)) {
+    for (const entry of [...day.exercises].sort((a, b) => a.position - b.position)) {
+      rows.push({ dayName: day.name, dayPosition: day.position, entry });
+    }
+  }
+  return rows;
+}
+
 // ---- Pure shaping helpers (unit-tested) ----
 
 /** YYYY-MM-DD for a Date in the server's local timezone (mirrors en-CA formatting). */
@@ -263,6 +299,16 @@ export function getHydrationDay(token: string, date: string, opts: Opts = {}): P
 
 export function listAchievements(token: string, opts: Opts = {}) {
   return apiFetch<Achievements>("/v1/achievements", { ...opts, token });
+}
+
+/** GET /v1/plans — the caller's unarchived plans (full day/exercise tree), newest first. */
+export function listPlans(token: string, opts: Opts = {}) {
+  return apiFetch<Plan[]>("/v1/plans", { ...opts, token });
+}
+
+/** GET /v1/plans/:id — one plan tree. 404 for unknown ids (RLS hides other owners' plans). */
+export function getPlan(token: string, id: string, opts: Opts = {}) {
+  return apiFetch<Plan>(`/v1/plans/${encodeURIComponent(id)}`, { ...opts, token });
 }
 
 export function addWaterEntry(token: string, payload: ReturnType<typeof waterEntryPayload>, idempotencyKey: string, opts: Opts = {}) {
