@@ -13,3 +13,4 @@ Status values: Accepted, Superseded. An ADR that changes a canonical decision li
 | 0007 | Stack, repo layout and test strategy |
 | 0008 | Effectively-once event processing |
 | 0009 | Gate assignment and platform tasks |
+| 0010 | Tier limits and AI metering |

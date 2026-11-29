@@ -1,0 +1,188 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../../design/tokens.dart';
+import '../../../design/widgets.dart';
+import '../domain/rest_timer.dart';
+import '../domain/workout_draft.dart';
+
+/// Active session editor matching references/03-workout-tracker.png.
+/// State is in-memory until the offline journal (platform task P03) lands; see ledger F12/F20.
+class TrainScreen extends StatefulWidget {
+  const TrainScreen({super.key});
+  @override
+  State<TrainScreen> createState() => _TrainScreenState();
+}
+
+class _TrainScreenState extends State<TrainScreen> {
+  final _clock = Stopwatch()..start();
+  late final RestTimer _rest = RestTimer(const Duration(seconds: 90), () => _clock.elapsed);
+  Timer? _tick;
+  ExerciseDraft _draft = ExerciseDraft(
+    name: 'Bench Press',
+    unit: WeightUnit.lb,
+    sets: const [
+      SetEntry(index: 1, weight: 135, reps: 12),
+      SetEntry(index: 2, weight: 135, reps: 12),
+      SetEntry(index: 3, weight: 145, reps: 10),
+      SetEntry(index: 4, weight: 145, reps: 10),
+    ],
+  );
+
+  double get _step => _draft.unit == WeightUnit.lb ? 5 : 2.5;
+  String get _u => _draft.unit.name;
+
+  void _apply(ExerciseDraft d, {bool startRest = false}) {
+    setState(() => _draft = d);
+    if (startRest) {
+      _rest.start();
+      _tick ??= Timer.periodic(const Duration(milliseconds: 250), (_) {
+        if (!mounted) return;
+        setState(() {});
+        if (!_rest.active && !_rest.isPaused) { _tick?.cancel(); _tick = null; }
+      });
+    }
+  }
+
+  @override
+  void dispose() { _tick?.cancel(); super.dispose(); }
+
+  String _fmt(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (_draft.progress * 100).round();
+    return SafeArea(
+      child: ListView(padding: const EdgeInsets.all(Rs.s4), children: [
+        const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [RsLogo()]),
+        const SizedBox(height: Rs.s4),
+        const Text('WORKOUT', style: TextStyle(color: Rs.textSecondary, fontSize: 12, letterSpacing: 1)),
+        const Text('Upper Body Strength', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+        const SizedBox(height: Rs.s3),
+        RsCard(
+          semanticLabel: 'Workout progress $pct percent, ${_draft.confirmedCount} of ${_draft.sets.length} sets confirmed',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const Text('Workout Progress', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('$pct%', style: const TextStyle(color: Rs.lime, fontWeight: FontWeight.w800)),
+            ]),
+            const SizedBox(height: Rs.s2),
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: _draft.progress, minHeight: 10, color: Rs.lime, backgroundColor: Rs.outline)),
+          ]),
+        ),
+        const SizedBox(height: Rs.s3),
+        RsCard(
+          highlight: true,
+          child: Column(children: [
+            Row(children: [
+              Expanded(child: Text(_draft.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+              SegmentedButton<WeightUnit>(
+                showSelectedIcon: false,
+                segments: const [ButtonSegment(value: WeightUnit.kg, label: Text('kg')), ButtonSegment(value: WeightUnit.lb, label: Text('lb'))],
+                selected: {_draft.unit},
+                onSelectionChanged: (s) => _apply(_draft.switchUnit(s.first)),
+              ),
+            ]),
+            const SizedBox(height: Rs.s2),
+            const _HeaderRow(),
+            for (var i = 0; i < _draft.sets.length; i++) _SetRow(
+              entry: _draft.sets[i], unit: _u,
+              onWeight: (d) => _apply(_draft.adjustWeight(i, d * _step)),
+              onReps: (d) => _apply(_draft.adjustReps(i, d)),
+              onToggle: () { final was = _draft.sets[i].confirmed; _apply(_draft.toggleConfirm(i), startRest: !was); },
+            ),
+            const SizedBox(height: Rs.s2),
+            _RestBar(timer: _rest, fmt: _fmt, onPause: () => setState(() => _rest.isPaused ? _rest.resume() : _rest.pause()), onSkip: () => setState(_rest.skip)),
+            if (_draft.canUndo) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () => _apply(_draft.undo()), icon: const Icon(Icons.undo), label: const Text('Undo last change'))),
+          ]),
+        ),
+        const SizedBox(height: Rs.s3),
+        RsCard(semanticLabel: 'Volume ${_draft.volume.round()} $_u', child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Confirmed volume', style: TextStyle(color: Rs.textSecondary)),
+          Text('${_draft.volume.round()} $_u', style: const TextStyle(fontWeight: FontWeight.w800)),
+        ])),
+        const SizedBox(height: Rs.s4),
+        const RsUnavailable(icon: Icons.videocam_outlined, title: 'AI Camera', subtitle: 'Unlocks per exercise after validation. Manual logging works now.'),
+      ]),
+    );
+  }
+}
+
+class _HeaderRow extends StatelessWidget {
+  const _HeaderRow();
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: Rs.s1),
+        child: Row(children: [
+          SizedBox(width: 28, child: Text('Set', style: TextStyle(color: Rs.textSecondary, fontSize: 12))),
+          Expanded(flex: 5, child: Center(child: Text('Weight', style: TextStyle(color: Rs.textSecondary, fontSize: 12)))),
+          Expanded(flex: 4, child: Center(child: Text('Reps', style: TextStyle(color: Rs.textSecondary, fontSize: 12)))),
+          SizedBox(width: Rs.minTarget, child: Center(child: Text('Done', style: TextStyle(color: Rs.textSecondary, fontSize: 12)))),
+        ]),
+      );
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.label, required this.value, required this.onChange});
+  final String label, value;
+  final void Function(int dir) onChange;
+  @override
+  Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        IconButton(tooltip: 'Decrease $label', constraints: const BoxConstraints.tightFor(width: Rs.minTarget, height: Rs.minTarget), onPressed: () => onChange(-1), icon: const Icon(Icons.remove)),
+        Semantics(label: '$label $value', excludeSemantics: true, child: SizedBox(width: 44, child: Text(value, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)))),
+        IconButton(tooltip: 'Increase $label', constraints: const BoxConstraints.tightFor(width: Rs.minTarget, height: Rs.minTarget), onPressed: () => onChange(1), icon: const Icon(Icons.add)),
+      ]);
+}
+
+class _SetRow extends StatelessWidget {
+  const _SetRow({required this.entry, required this.unit, required this.onWeight, required this.onReps, required this.onToggle});
+  final SetEntry entry;
+  final String unit;
+  final void Function(int) onWeight, onReps;
+  final VoidCallback onToggle;
+  @override
+  Widget build(BuildContext context) {
+    final w = entry.weight == entry.weight.roundToDouble() ? entry.weight.round().toString() : entry.weight.toStringAsFixed(1);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(color: entry.confirmed ? Rs.lime.withValues(alpha: 0.14) : Colors.transparent, borderRadius: BorderRadius.circular(Rs.rSm)),
+      child: Row(children: [
+        SizedBox(width: 28, child: Text('${entry.index}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+        Expanded(flex: 5, child: _Stepper(label: 'Set ${entry.index} weight in $unit', value: w, onChange: onWeight)),
+        Expanded(flex: 4, child: _Stepper(label: 'Set ${entry.index} reps', value: '${entry.reps}', onChange: onReps)),
+        SizedBox(
+          width: Rs.minTarget,
+          height: Rs.minTarget,
+          child: IconButton(
+            tooltip: entry.confirmed ? 'Unconfirm set ${entry.index}' : 'Confirm set ${entry.index}',
+            onPressed: onToggle,
+            icon: Icon(entry.confirmed ? Icons.check_circle : Icons.radio_button_unchecked, color: entry.confirmed ? Rs.lime : Rs.textSecondary, size: 28),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _RestBar extends StatelessWidget {
+  const _RestBar({required this.timer, required this.fmt, required this.onPause, required this.onSkip});
+  final RestTimer timer;
+  final String Function(Duration) fmt;
+  final VoidCallback onPause, onSkip;
+  @override
+  Widget build(BuildContext context) {
+    final left = timer.remaining;
+    final on = timer.active || timer.isPaused;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Rs.s3, vertical: Rs.s2),
+      decoration: BoxDecoration(border: Border.all(color: Rs.outline), borderRadius: BorderRadius.circular(Rs.rMd)),
+      child: Row(children: [
+        const Icon(Icons.timer_outlined, color: Rs.lime),
+        const SizedBox(width: Rs.s2),
+        Semantics(label: on ? 'Rest remaining ${fmt(left)}' : 'No rest running', excludeSemantics: true, child: Text(on ? fmt(left) : '--:--', style: const TextStyle(color: Rs.lime, fontSize: 24, fontWeight: FontWeight.w800))),
+        const Spacer(),
+        IconButton(tooltip: timer.isPaused ? 'Resume rest' : 'Pause rest', onPressed: on ? onPause : null, icon: Icon(timer.isPaused ? Icons.play_arrow : Icons.pause)),
+        IconButton(tooltip: 'Skip rest', onPressed: on ? onSkip : null, icon: const Icon(Icons.skip_next)),
+      ]),
+    );
+  }
+}

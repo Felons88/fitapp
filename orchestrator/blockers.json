@@ -1,0 +1,14 @@
+[
+  {"id":"B01","kind":"credential","name":"OpenAI API key (realtime voice)","env":["OPENAI_API_KEY"],"blocks":["F02","F09","F08"],"sandbox":"typed provider interface + labeled sandbox adapter only","owner":"user","status":"open"},
+  {"id":"B02","kind":"credential","name":"OpenRouter API key (text/vision)","env":["OPENROUTER_API_KEY"],"blocks":["F10","F11","F15","F29","F31","F34","F45"],"sandbox":"deterministic planning paths work without it; LLM explanations disabled","owner":"user","status":"open"},
+  {"id":"B03","kind":"credential","name":"RevenueCat + App Store/Play products","env":["REVENUECAT_WEBHOOK_SECRET"],"blocks":["F47"],"sandbox":"entitlements service with source=sandbox","owner":"user","status":"open"},
+  {"id":"B04","kind":"credential","name":"Stripe account (eligible web billing)","env":["STRIPE_WEBHOOK_SECRET"],"blocks":["F47"],"sandbox":"signature-verified webhook tests with test fixtures only","owner":"user","status":"open"},
+  {"id":"B05","kind":"credential","name":"FCM / APNs credentials","env":["FCM_SERVICE_ACCOUNT_JSON"],"blocks":["F44"],"sandbox":"local notification scheduling only","owner":"user","status":"open"},
+  {"id":"B06","kind":"credential","name":"Apple Developer / Google Play accounts, signing keys","env":[],"blocks":["release"],"sandbox":"none","owner":"user","status":"open"},
+  {"id":"B07","kind":"content","name":"Licensed exercise videos, captions, anatomy art and trainer review","blocks":["F13","F14","F16","P04"],"sandbox":"catalog rows without media; DB rejects media without license fields","owner":"user","status":"open"},
+  {"id":"B08","kind":"data","name":"Nutrition database license (e.g. USDA FoodData Central is public domain; barcode data via Open Food Facts ODbL) and attribution review","blocks":["F31","F32","F33","F35"],"sandbox":"manual entry only","owner":"user","status":"open"},
+  {"id":"B09","kind":"validation","name":"Labeled, consented clips and qualified reviewer for per-exercise CV validation","blocks":["F01","F03","F04","F05","F06","F07","F28"],"sandbox":"camera_tracking_status stays unsupported/research; DB forbids validated without published exercise","owner":"user","status":"open"},
+  {"id":"B10","kind":"hardware","name":"macOS build host and physical iOS/Android devices","blocks":["device evidence","G2","G6"],"sandbox":"flutter test and Android emulator only","owner":"user","status":"open"},
+  {"id":"B11","kind":"legal","name":"Counsel review: health privacy, nutrition scope, store policy, minors, terms","blocks":["G6"],"sandbox":"none","owner":"user","status":"open"},
+  {"id":"B12","kind":"infra","name":"Hosted Supabase projects (staging/prod), Sentry DSN, secret manager","env":["SENTRY_DSN"],"blocks":["G6","error monitoring"],"sandbox":"local Supabase via Docker","owner":"user","status":"open"}
+]
