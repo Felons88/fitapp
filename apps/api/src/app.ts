@@ -23,14 +23,15 @@ import { registerGenerateRoutes } from './routes-generate.js';
 import { registerMemoryRoutes } from './routes-memory.js';
 import { registerReportsRoutes } from './routes-reports.js';
 import { registerMealRoutes } from './routes-meals.js';
-import type { FoodLookupProvider, FoodPhotoProvider } from '@repsense/providers';
+import type { FoodLookupProvider, FoodPhotoProvider, VoiceSessionProvider } from '@repsense/providers';
+import { registerVoiceRoutes } from './routes-voice.js';
 import type { Ctx } from './routes-extra.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
 export type AppDeps = {
   pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number;
   extend?: (ctx: Ctx) => void;
-  providers?: { foodLookup?: FoodLookupProvider; foodPhoto?: FoodPhotoProvider };
+  providers?: { foodLookup?: FoodLookupProvider; foodPhoto?: FoodPhotoProvider; voice?: VoiceSessionProvider };
 };
 
 const Params = z.object({ id: z.string().uuid() });
@@ -167,6 +168,7 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, 
   registerMemoryRoutes(ctx);
   registerReportsRoutes(ctx);
   registerMealRoutes(ctx, providers ?? {});
+  registerVoiceRoutes(ctx, providers?.voice);
   extend?.(ctx);
 
   return app;

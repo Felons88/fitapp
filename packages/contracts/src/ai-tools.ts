@@ -11,14 +11,14 @@ export const ToolLogSet = z.object({
   exercise_id: z.string().uuid(),
   set_index: z.number().int().min(0).max(50),
   reps: z.number().int().min(1).max(200),
-  weight: z.number().min(0).max(2000).nullable(),
+  weight: z.number().min(0).max(2000).nullish(),
   unit: z.enum(['kg', 'lb']),
-  rpe: z.number().min(1).max(10).nullable(),
+  rpe: z.number().min(1).max(10).nullish(),
 }).strict();
 
 export const ToolStartWorkout = z.object({
   title: z.string().min(1).max(120),
-  plan_id: z.string().uuid().nullable(),
+  plan_id: z.string().uuid().nullish(),
 }).strict();
 
 export const ToolAdjustRest = z.object({
@@ -32,7 +32,7 @@ export const ToolSuggestSubstitution = z.object({
 
 export const ToolEndWorkout = z.object({
   workout_id: z.string().uuid(),
-  notes: z.string().max(500).nullable(),
+  notes: z.string().max(500).nullish(),
 }).strict();
 
 export const TOOL_NAMES = ['log_set', 'start_workout', 'adjust_rest', 'suggest_substitution', 'end_workout', 'read_history', 'explain_exercise'] as const;
