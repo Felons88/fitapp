@@ -7,6 +7,8 @@ import '../../offline/pending_workout.dart';
 import '../../offline/sync.dart';
 import '../domain/rest_timer.dart';
 import '../domain/workout_draft.dart';
+import '../progression_service.dart';
+import 'coach_suggestion_card.dart';
 
 /// Active session editor matching references/03-workout-tracker.png.
 ///
@@ -21,12 +23,17 @@ class TrainScreen extends StatefulWidget {
     super.key,
     this.pendingWorkouts,
     this.syncEngine,
+    this.progression,
     this.workoutId,
     this.exerciseId,
   });
 
   final PendingWorkoutJournal? pendingWorkouts;
   final SyncEngine? syncEngine;
+
+  /// F17 — when wired, a 'Coach suggestion' card asks the server for a
+  /// bounded, advisory progression for [exerciseId]. Null hides the card.
+  final ProgressionService? progression;
 
   /// Server ids for the session/exercise being edited. Until the workout API
   /// lands they default to fresh client UUIDs â€” replay paths stay stable.
@@ -147,6 +154,8 @@ class _TrainScreenState extends State<TrainScreen> {
           const Text('Confirmed volume', style: TextStyle(color: Rs.textSecondary)),
           Text('${_draft.volume.round()} $_u', style: const TextStyle(fontWeight: FontWeight.w800)),
         ])),
+        const SizedBox(height: Rs.s3),
+        CoachSuggestionCard(service: widget.progression, exerciseId: _exerciseId),
         const SizedBox(height: Rs.s4),
         const RsUnavailable(icon: Icons.videocam_outlined, title: 'AI Camera', subtitle: 'Unlocks per exercise after validation. Manual logging works now.'),
       ]),
