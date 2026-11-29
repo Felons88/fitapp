@@ -1,0 +1,31 @@
+{
+  "updated": "2026-11-28",
+  "commit": "8e5a1ea",
+  "in_progress": [],
+  "test_commands": {
+    "db": "supabase db reset && supabase test db  (pgTAP FIRST, then api vitest — shared dev DB)",
+    "api": "pnpm --filter @repsense/api test (maxWorkers=3, hookTimeout 60s set in vitest.config.ts)",
+    "worker": "pnpm --filter @repsense/worker test",
+    "mobile": "cd apps/mobile && flutter analyze && flutter test",
+    "web": "pnpm --filter @repsense/web test && pnpm --filter @repsense/web build",
+    "orchestrator": "cd tools/orchestrator && node --test"
+  },
+  "conventions": "new route: contracts zod .strict().openapi + routes-*.ts registerX(ctx) + app.ts two lines; new table: enable+force RLS, owner policy, touch_row/protect_owner, (owner_id,client_operation_id) unique; verify BEFORE ledger evidence",
+  "next_actions": [
+    "F18 calendar API + mobile calendar screen (dep F11 G3 but calendar basics are unblockable)",
+    "F44 notifications: notification_preferences + scheduled_jobs worker + sandbox push wired",
+    "F49/F50 trainer portal + admin API endpoints (x-admin-role -> real roles table)",
+    "F27 body measurements + F25 progress photos (sandbox storage adapter wired)",
+    "F39 wearable interfaces (typed, sandbox)",
+    "F15 equipment recognition + F32 barcode: deterministic lookup path + labeled sandbox scan",
+    "Sentry wiring (needs DSN — blocker), release builds (needs signing/CI evidence)",
+    "G0 approval still blocked on: independent review, CI observed on GitHub, Dart client gen, screenshot-vs-reference check"
+  ],
+  "known_debt": [
+    "Train flow mints client UUIDs for workout/exercise ids until server-minted ids exist",
+    "TestWidgetsFlutterBinding mocks HttpClient globally — auth unit vs widget tests split by design",
+    "pgTAP must run before vitest on shared DB",
+    "support@repsense.ai email assumed, not verified",
+    "contact agent for: sessions/dev-keys via flutter_secure_storage production swap"
+  ]
+}
