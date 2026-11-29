@@ -983,7 +983,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "partial",
       "unit_tests": "done",
       "integration_tests": "done"
     }
