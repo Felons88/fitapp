@@ -27,6 +27,7 @@ import type { EquipmentClassifier, FoodLookupProvider, FoodPhotoProvider, VoiceS
 import { registerEquipmentRoutes } from './routes-equipment.js';
 import { registerVoiceRoutes } from './routes-voice.js';
 import { registerJournalRoutes } from './routes-journal.js';
+import { registerVideoRoutes } from './routes-video.js';
 import { registerProgramRoutes } from './routes-programs.js';
 import type { Ctx } from './routes-extra.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
@@ -175,6 +176,7 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, 
   registerJournalRoutes(ctx);
   registerProgramRoutes(ctx);
   registerEquipmentRoutes(ctx, providers?.equipment);
+  registerVideoRoutes(ctx);
   extend?.(ctx);
 
   return app;

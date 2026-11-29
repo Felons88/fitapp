@@ -706,7 +706,8 @@
       "F48"
     ],
     "evidence": [
-      "blocked: video storage+analysis provider creds"
+      "blocked: video storage+analysis provider creds",
+      "migration 0020 video_reviews + lifecycle routes (queued honestly, consent required, cancel); 3 tests"
     ],
     "blockers": [],
     "attempts": 0,
