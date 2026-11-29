@@ -472,7 +472,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done",
       "production_ready": "blocked:B07"
@@ -506,7 +506,7 @@
     "acceptance": "features/F17-progressive-overload-engine.md#verification-and-acceptance",
     "dimensions": {
       "backend": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done"
     }
   },
@@ -557,7 +557,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done"
     }
@@ -666,7 +666,7 @@
     "acceptance": "features/F22-personal-record-tracker.md#verification-and-acceptance",
     "dimensions": {
       "backend": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "partial"
     }
   },
@@ -750,7 +750,7 @@
       "backend": "done",
       "database": "done",
       "security": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "integration": "blocked:B12",
       "integration_tests": "done",
       "production_ready": "blocked:B12"
@@ -902,7 +902,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done"
     }
@@ -927,7 +927,7 @@
     "acceptance": "features/F31-ai-food-camera.md#verification-and-acceptance",
     "dimensions": {
       "backend": "partial",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration": "blocked:B02",
       "production_ready": "blocked:B08"
@@ -951,7 +951,7 @@
     "acceptance": "features/F32-barcode-food-scanner.md#verification-and-acceptance",
     "dimensions": {
       "backend": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration": "partial",
       "production_ready": "blocked:B08"
@@ -1008,7 +1008,8 @@
     "acceptance": "features/F34-meal-planning-assistant.md#verification-and-acceptance",
     "dimensions": {
       "backend": "partial",
-      "unit_tests": "done"
+      "unit_tests": "done",
+      "frontend": "done"
     }
   },
   {
@@ -1101,7 +1102,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done"
     }
@@ -1134,7 +1135,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done"
     }
@@ -1266,7 +1267,7 @@
     "acceptance": "features/F42-intelligent-training-streaks.md#verification-and-acceptance",
     "dimensions": {
       "backend": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "unit_tests": "partial"
     }
   },
