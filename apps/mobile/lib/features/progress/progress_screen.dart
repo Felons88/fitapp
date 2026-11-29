@@ -11,6 +11,10 @@ import 'package:flutter/material.dart';
 import '../../core/api/repsense_api.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
+import '../analytics/analytics_screen.dart';
+import '../analytics/analytics_service.dart';
+import '../calendar/calendar_screen.dart';
+import '../calendar/calendar_service.dart';
 import '../history/history_screen.dart';
 import '../history/history_service.dart';
 import '../library/catalog_service.dart';
@@ -46,6 +50,8 @@ class ProgressScreen extends StatefulWidget {
     this.nutrition,
     this.social,
     this.photos,
+    this.calendar,
+    this.analytics,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -59,6 +65,13 @@ class ProgressScreen extends StatefulWidget {
 
   /// Feeds the pushed Progress photos route (F25); null in bare test shells.
   final PhotosService? photos;
+
+  /// Feeds the pushed Workout calendar route (F18); null in bare test shells.
+  final CalendarService? calendar;
+
+  /// Feeds the pushed Strength & volume route (F23/F24); null in bare test
+  /// shells.
+  final AnalyticsService? analytics;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -160,6 +173,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => PhotosScreen(service: service)));
   }
 
+  void _openCalendar() {
+    final service = widget.calendar;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CalendarScreen(service: service)));
+  }
+
+  void _openAnalytics() {
+    final service = widget.analytics;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) =>
+            AnalyticsScreen(service: service, catalog: widget.catalog)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -241,10 +269,33 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
               ),
             ]),
+          if (widget.calendar != null || widget.analytics != null)
+            Row(children: [
+              if (widget.calendar != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.calendar_month_outlined,
+                    label: 'Calendar',
+                    onTap: _openCalendar,
+                  ),
+                ),
+              if (widget.calendar != null && widget.analytics != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.analytics != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.insights_outlined,
+                    label: 'Analytics',
+                    onTap: _openAnalytics,
+                  ),
+                ),
+            ]),
           if (widget.nutrition != null ||
               widget.history != null ||
               widget.social != null ||
               widget.photos != null ||
+              widget.calendar != null ||
+              widget.analytics != null ||
               widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),

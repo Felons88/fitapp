@@ -538,3 +538,152 @@ export function setAdminUserRole(token: string, userId: string, role: AppRole, i
     idempotencyKey,
   });
 }
+
+// ---- Personal trainer portal (F49; mirrors contracts/src/admin.ts) ----
+
+/** Mirrors `TrainerLinkStatus` in packages/contracts/src/admin.ts. */
+export const TRAINER_LINK_STATUSES = ["pending", "active", "ended"] as const;
+export type TrainerLinkStatus = (typeof TRAINER_LINK_STATUSES)[number];
+
+export function isTrainerLinkStatus(value: unknown): value is TrainerLinkStatus {
+  return typeof value === "string" && (TRAINER_LINK_STATUSES as readonly string[]).includes(value);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Client-side check matching the API's `Uuid` schema (canonical 8-4-4-4-12 form). */
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
+
+/** Mirrors `TrainerLink` — one row of the trainer_clients delegation table. */
+export type TrainerLink = {
+  id: string;
+  trainer_id: string;
+  client_id: string;
+  status: TrainerLinkStatus;
+  /** Client-controlled consent flag: false ⇒ aggregate counts only, true ⇒ also per-session detail. Never photos/measurements. */
+  share_details: boolean;
+  created_at: string;
+  version: number;
+};
+
+/** Mirrors `ClientTrainerView` — the envelope `data` of GET /v1/me/trainer. */
+export type ClientTrainerView = {
+  incoming: TrainerLink[];
+  active: TrainerLink[];
+  ended: TrainerLink[];
+};
+
+/** One entry of `TrainerClientSummary.recent_sessions` — populated only when the client enabled share_details. */
+export type TrainerClientSession = {
+  id: string;
+  title: string;
+  status: string;
+  started_at: string;
+  ended_at: string | null;
+};
+
+/**
+ * Mirrors `TrainerClientSummary` — the envelope `data` of GET /v1/trainer/clients/:id/summary.
+ * Aggregate counts only unless share_details is on; progress photos and body
+ * measurements have no access path and are never part of this shape.
+ */
+export type TrainerClientSummary = {
+  client_id: string;
+  share_details: boolean;
+  workouts_30d: number;
+  last_active_at: string | null;
+  current_streak_days: number;
+  recent_sessions: TrainerClientSession[];
+};
+
+/**
+ * True when an ApiError means the caller can't use the trainer portal: 401 for a
+ * missing/expired session, 403 for an account without the trainer role (or a link
+ * outside the caller's scope) and 404 for a link that doesn't exist.
+ */
+export function isTrainerAccessDenied(e: unknown): e is ApiError {
+  return e instanceof ApiError && (e.status === 401 || e.status === 403 || e.status === 404);
+}
+
+/**
+ * POST /v1/trainer/clients/invite — creates a pending link (trainer role required;
+ * the invited client accepts it from their own account). `linkId` is the
+ * client-generated pair id and `idempotencyKey` the operation id — together they
+ * make retries safe: the API replays the stored response instead of inserting twice.
+ * The API returns 409 when a pending/active link with that client already exists
+ * and 422 when the id is the caller's own.
+ */
+export function inviteTrainerClient(
+  token: string,
+  clientId: string,
+  linkId: string,
+  idempotencyKey: string,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  return apiFetch<TrainerLink>("/v1/trainer/clients/invite", {
+    ...opts,
+    token,
+    method: "POST",
+    body: { id: linkId, client_id: clientId },
+    idempotencyKey,
+  });
+}
+
+/** GET /v1/trainer/clients — every link for the caller (pending, active and ended), oldest first. Trainer role required. */
+export function listTrainerClients(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<TrainerLink[]>("/v1/trainer/clients", { ...opts, token });
+}
+
+/**
+ * GET /v1/trainer/clients/:id/summary — aggregate activity for an active link.
+ * `recent_sessions` is empty unless the client enabled share_details.
+ * The API returns 403/404 when the link isn't an active link owned by the caller.
+ */
+export function getTrainerClientSummary(token: string, linkId: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<TrainerClientSummary>(`/v1/trainer/clients/${encodeURIComponent(linkId)}/summary`, { ...opts, token });
+}
+
+/** POST /v1/trainer/clients/:id/end — trainer-side cancel of a pending invite or end of an active link. */
+export function endTrainerClientLink(token: string, linkId: string, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<TrainerLink>(`/v1/trainer/clients/${encodeURIComponent(linkId)}/end`, {
+    ...opts,
+    token,
+    method: "POST",
+    idempotencyKey,
+  });
+}
+
+/** GET /v1/me/trainer — the client's own view of trainer links: pending invites, active links and history. */
+export function getMyTrainerLinks(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<ClientTrainerView>("/v1/me/trainer", { ...opts, token });
+}
+
+/**
+ * POST /v1/me/trainer/accept — accepts a pending invite (body keys omitted when undefined).
+ * `shareDetails` is the client's consent for per-session workout detail —
+ * it never covers progress photos or body measurements.
+ */
+export function acceptMyTrainerLink(
+  token: string,
+  args: { linkId?: string; shareDetails?: boolean },
+  idempotencyKey: string,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  const body: { link_id?: string; share_details?: boolean } = {};
+  if (args.linkId !== undefined) body.link_id = args.linkId;
+  if (args.shareDetails !== undefined) body.share_details = args.shareDetails;
+  return apiFetch<TrainerLink>("/v1/me/trainer/accept", { ...opts, token, method: "POST", body, idempotencyKey });
+}
+
+/** POST /v1/me/trainer/end — the client ends an active link (or declines a pending invite). */
+export function endMyTrainerLink(token: string, linkId: string, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<TrainerLink>("/v1/me/trainer/end", {
+    ...opts,
+    token,
+    method: "POST",
+    body: { link_id: linkId },
+    idempotencyKey,
+  });
+}

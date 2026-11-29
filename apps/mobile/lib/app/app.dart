@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../core/api/repsense_api.dart';
 import '../core/auth/auth.dart';
 import '../design/theme.dart';
+import '../features/analytics/analytics_screen.dart';
+import '../features/analytics/analytics_service.dart';
 import '../features/auth/auth_flow.dart';
+import '../features/calendar/calendar_screen.dart';
+import '../features/calendar/calendar_service.dart';
 import '../features/history/history_service.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/catalog_service.dart';
@@ -60,6 +64,10 @@ GoRouter buildRouter({
   // Photos needs the AuthClient too: RepSenseApi has no DELETE convenience, so
   // the service sends its own authenticated DELETE (see PhotosService docs).
   final photos = api == null ? null : PhotosService(api, auth: auth);
+  // Calendar needs it for the same reason: PATCH and DELETE ride the
+  // service's own authenticated transport (see CalendarService docs).
+  final calendar = api == null ? null : CalendarService(api, auth: auth);
+  final analytics = api == null ? null : AnalyticsService(api);
 
   return GoRouter(
       initialLocation: '/home',
@@ -77,7 +85,7 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -94,6 +102,8 @@ GoRouter buildRouter({
         GoRoute(path: '/history', builder: (c, s) => HistoryScreen(service: history)),
         GoRoute(path: '/photos', builder: (c, s) => PhotosScreen(service: photos)),
         GoRoute(path: '/photos/compare', builder: (c, s) => PhotoCompareScreen(service: photos)),
+        GoRoute(path: '/calendar', builder: (c, s) => CalendarScreen(service: calendar)),
+        GoRoute(path: '/analytics', builder: (c, s) => AnalyticsScreen(service: analytics, catalog: catalog)),
       ],
     );
 }
