@@ -149,3 +149,29 @@ describe('F08 rest suggest', () => {
     expect(r.json().data.recommendedSec).toBe(240);
   });
 });
+
+describe('recovery workout (F40)', () => {
+  it('excludes exercises whose primary muscle is fatigued; fresh user gets picks', async () => {
+    const b = await makeUser();
+    const fresh = (await app.inject({ method: 'GET', url: '/v1/recovery/workout', headers: h(b) })).json().data;
+    expect(fresh.disclaimer).toMatch(/estimate|advisory/i);
+    expect(fresh.exercises.some((x: { id: string }) => x.id === ex)).toBe(true);
+
+    // `a` trained quads (the exercise's primary muscle) within the last 7 days above.
+    const tired = (await app.inject({ method: 'GET', url: '/v1/recovery/workout', headers: h(a) })).json().data;
+    expect(tired.skippedMuscles).toContain('quads');
+    expect(tired.exercises.some((x: { id: string }) => x.id === ex)).toBe(false);
+  });
+});
+
+describe('wearables (F39)', () => {
+  it('reports honest sandbox providers and a zero-sample sync', async () => {
+    const p = (await app.inject({ method: 'GET', url: '/v1/wearables/providers', headers: h(a) })).json().data;
+    expect(p.providers[0].status.adapter).toBe('sandbox');
+    const s = await app.inject({ method: 'POST', url: '/v1/wearables/sync', headers: h(a, idem()), payload: {} });
+    expect(s.statusCode).toBe(200);
+    const d = s.json().data;
+    expect(d.synced).toBe(0);
+    expect(d.adapter).toBe('sandbox');
+  });
+});

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { consistency, muscleRecoveryMap, progressionSeries, recommendProgression, recommendRest, weeklyVolume, type ConfirmedSet } from '@repsense/domain';
+import { consistency, muscleRecoveryMap, progressionSeries, recommendProgression, recommendRest, recoveryWorkout, weeklyVolume, type ConfirmedSet } from '@repsense/domain';
 import { HttpError } from './errors.js';
 import { withUser } from './db.js';
 import type { Ctx } from './routes-extra.js';
@@ -68,6 +68,38 @@ export function registerInsightRoutes({ app, pool, authenticate, wrap, parse }: 
       soreness: d.soreness === null ? null : Number(d.soreness),
     });
     return wrap(req, map, 0);
+  });
+
+  // F40: deterministic recovery-workout — picks published exercises whose
+  // primary muscles are not fatigued (per the F37 map). Advisory only.
+  app.get('/v1/recovery/workout', async (req) => {
+    const userId = await authenticate(req);
+    const d = await withUser(pool, userId, async (c) => ({
+      loads: (await c.query(
+        `select em.muscle, count(*)::int sets, extract(epoch from now() - max(ws.performed_at))/3600.0 as hours_ago
+           from public.workout_sets ws join public.exercise_muscles em on em.exercise_id = ws.exercise_id
+          where ws.performed_at > now() - interval '7 days' and em.role in ('primary','secondary')
+          group by em.muscle`,
+      )).rows,
+      soreness: (await c.query('select soreness from public.recovery_checkins order by local_date desc limit 1')).rows[0]?.soreness ?? null,
+      catalog: (await c.query(
+        `select e.id, e.name, e.difficulty, em.muscle, em.role
+           from public.exercises e join public.exercise_muscles em on em.exercise_id = e.id
+          where e.status = 'published' order by e.name`,
+      )).rows,
+    }));
+    const map = muscleRecoveryMap({
+      loads: d.loads.map((l) => ({ muscle: l.muscle, sets: l.sets, hoursAgo: Number(l.hours_ago) })),
+      soreness: d.soreness === null ? null : Number(d.soreness),
+    });
+    const byId = new Map<string, { id: string; name: string; difficulty?: string; muscles: { muscle: string; role: 'primary' | 'secondary' }[] }>();
+    for (const r of d.catalog as { id: string; name: string; difficulty: string; muscle: string; role: 'primary' | 'secondary' }[]) {
+      const e = byId.get(r.id) ?? { id: r.id, name: r.name, difficulty: r.difficulty, muscles: [] };
+      e.muscles.push({ muscle: r.muscle, role: r.role });
+      byId.set(r.id, e);
+    }
+    const rec = recoveryWorkout(map, [...byId.values()] as Parameters<typeof recoveryWorkout>[1]);
+    return wrap(req, { ...rec, disclaimer: map.disclaimer }, 0);
   });
   // F23: per-exercise e1RM progression series from the caller's confirmed sets.
   app.get('/v1/analytics/progression', async (req) => {

@@ -23,12 +23,14 @@ import { registerGenerateRoutes } from './routes-generate.js';
 import { registerMemoryRoutes } from './routes-memory.js';
 import { registerReportsRoutes } from './routes-reports.js';
 import { registerMealRoutes } from './routes-meals.js';
-import type { EquipmentClassifier, FoodLookupProvider, FoodPhotoProvider, VoiceSessionProvider } from '@repsense/providers';
+import { SandboxWearable } from '@repsense/providers';
+import type { EquipmentClassifier, FoodLookupProvider, FoodPhotoProvider, VoiceSessionProvider, WearableProvider } from '@repsense/providers';
 import { registerEquipmentRoutes } from './routes-equipment.js';
 import { registerVoiceRoutes } from './routes-voice.js';
 import { registerJournalRoutes } from './routes-journal.js';
 import { registerVideoRoutes } from './routes-video.js';
 import { registerAssessmentRoutes } from './routes-assessments.js';
+import { registerWearableRoutes } from './routes-wearables.js';
 import { registerProgramRoutes } from './routes-programs.js';
 import type { Ctx } from './routes-extra.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
@@ -36,7 +38,7 @@ import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 export type AppDeps = {
   pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number;
   extend?: (ctx: Ctx) => void;
-  providers?: { foodLookup?: FoodLookupProvider; foodPhoto?: FoodPhotoProvider; voice?: VoiceSessionProvider; equipment?: EquipmentClassifier };
+  providers?: { foodLookup?: FoodLookupProvider; foodPhoto?: FoodPhotoProvider; voice?: VoiceSessionProvider; equipment?: EquipmentClassifier; wearable?: WearableProvider };
 };
 
 const Params = z.object({ id: z.string().uuid() });
@@ -179,6 +181,7 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, 
   registerEquipmentRoutes(ctx, providers?.equipment);
   registerVideoRoutes(ctx);
   registerAssessmentRoutes(ctx);
+  registerWearableRoutes(ctx, providers?.wearable ?? new SandboxWearable());
   extend?.(ctx);
 
   return app;

@@ -1164,7 +1164,7 @@
     "lease": null,
     "acceptance": "features/F39-wearable-integrations.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "frontend": "partial",
       "unit_tests": "done",
       "integration": "blocked:B10"
@@ -1195,7 +1195,7 @@
     "lease": null,
     "acceptance": "features/F40-recovery-workout-generator.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "frontend": "partial",
       "unit_tests": "done"
     }
