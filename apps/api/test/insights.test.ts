@@ -128,3 +128,24 @@ describe('muscle anatomy (F14)', () => {
     expect((await app.inject({ method: 'GET', url: '/v1/muscles/BAD-NAME/exercises', headers: h(u) })).statusCode).toBe(422);
   });
 });
+
+describe('F08 rest suggest', () => {
+  it('returns deterministic advice honoring goal + RPE', async () => {
+    const r = await app.inject({ method: 'POST', url: '/v1/rest/suggest', headers: h(a), payload: { goal: 'strength', rpe: 9 } });
+    expect(r.statusCode).toBe(200);
+    const d = r.json().data;
+    expect(d.source).toBe('deterministic');
+    expect(d.recommendedSec).toBeGreaterThan(150);
+    expect(d.rationale).toContain('RPE');
+  });
+  it('validates the goal enum', async () => {
+    const r = await app.inject({ method: 'POST', url: '/v1/rest/suggest', headers: h(a), payload: { goal: 'beast_mode' } });
+    expect(r.statusCode).toBe(422);
+  });
+  it('enriches is_compound from the muscle map when exercise_id is given', async () => {
+    const r = await app.inject({ method: 'POST', url: '/v1/rest/suggest', headers: h(a), payload: { goal: 'strength', exercise_id: ex } });
+    expect(r.statusCode).toBe(200);
+    // 'Sq' has quads+glutes -> compound -> 240s base
+    expect(r.json().data.recommendedSec).toBe(240);
+  });
+});

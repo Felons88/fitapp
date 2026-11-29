@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { consistency, muscleRecoveryMap, progressionSeries, recommendProgression, weeklyVolume, type ConfirmedSet } from '@repsense/domain';
+import { consistency, muscleRecoveryMap, progressionSeries, recommendProgression, recommendRest, weeklyVolume, type ConfirmedSet } from '@repsense/domain';
 import { HttpError } from './errors.js';
 import { withUser } from './db.js';
 import type { Ctx } from './routes-extra.js';
 
 const SuggestBody = z.object({ exercise_id: z.string().uuid(), rep_min: z.number().int().min(1).max(100), rep_max: z.number().int().min(1).max(100), pain_reported: z.boolean().default(false) }).strict().refine((v) => v.rep_max >= v.rep_min, { message: 'rep_max must be >= rep_min', path: ['rep_max'] });
+const RestBody = z.object({ goal: z.enum(['strength', 'hypertrophy', 'fat_loss', 'general']), rpe: z.number().min(1).max(10).optional(), exercise_id: z.string().uuid().optional() }).strict();
 
 export function registerInsightRoutes({ app, pool, authenticate, wrap, parse }: Ctx) {
   // F42: consistency + streak from completed workouts in the caller's timezone.
@@ -35,6 +36,19 @@ export function registerInsightRoutes({ app, pool, authenticate, wrap, parse }: 
       { painReported: b.pain_reported },
     );
     return wrap(req, { ...rec, disclaimer: 'Advisory only. No change is applied without your confirmation.' }, 0);
+  });
+
+  // F08: deterministic rest recommendation. When exercise_id is given the
+  // server supplies is_compound from the muscle map (≥2 muscles = compound);
+  // advice is advisory only — the client drives the timer.
+  app.post('/v1/rest/suggest', async (req) => {
+    const userId = await authenticate(req);
+    const b = parse(RestBody, req.body);
+    const compound = b.exercise_id === undefined ? undefined : await withUser(pool, userId, async (c) => {
+      const n = (await c.query('select count(*)::int n from public.exercise_muscles where exercise_id = $1', [b.exercise_id])).rows[0]?.n ?? 0;
+      return n >= 2;
+    });
+    return wrap(req, recommendRest({ goal: b.goal, rpe: b.rpe, isCompound: compound }), 0);
   });
 
   // F37: estimated per-muscle readiness from the caller's last 7 days of load + latest check-in.
