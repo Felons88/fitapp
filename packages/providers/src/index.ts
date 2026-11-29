@@ -169,3 +169,17 @@ export class SandboxVoiceSession implements VoiceSessionProvider {
     return { sessionId: `snd-${randomUUID()}`, clientToken: null, expiresAt: new Date(Date.now() + 10 * 60e3).toISOString(), model: 'sandbox-none', sandbox: true };
   }
 }
+
+/** F15: equipment image classification. Sandbox until a vision model key lands;
+ * a sandbox classifier NEVER returns detections it can't prove. */
+export interface EquipmentClassifier {
+  status(): ProviderStatus;
+  classify(imageRef: string): Promise<{ candidates: { label: string; confidence: number }[]; sandbox: boolean }>;
+}
+export class SandboxEquipmentClassifier implements EquipmentClassifier {
+  status() { return SB('vision-equipment'); }
+  async classify(imageRef: string) {
+    if (!imageRef) throw new Error('imageRef required');
+    return { candidates: [] as { label: string; confidence: number }[], sandbox: true };
+  }
+}

@@ -23,7 +23,8 @@ import { registerGenerateRoutes } from './routes-generate.js';
 import { registerMemoryRoutes } from './routes-memory.js';
 import { registerReportsRoutes } from './routes-reports.js';
 import { registerMealRoutes } from './routes-meals.js';
-import type { FoodLookupProvider, FoodPhotoProvider, VoiceSessionProvider } from '@repsense/providers';
+import type { EquipmentClassifier, FoodLookupProvider, FoodPhotoProvider, VoiceSessionProvider } from '@repsense/providers';
+import { registerEquipmentRoutes } from './routes-equipment.js';
 import { registerVoiceRoutes } from './routes-voice.js';
 import { registerJournalRoutes } from './routes-journal.js';
 import { registerProgramRoutes } from './routes-programs.js';
@@ -33,7 +34,7 @@ import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 export type AppDeps = {
   pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number;
   extend?: (ctx: Ctx) => void;
-  providers?: { foodLookup?: FoodLookupProvider; foodPhoto?: FoodPhotoProvider; voice?: VoiceSessionProvider };
+  providers?: { foodLookup?: FoodLookupProvider; foodPhoto?: FoodPhotoProvider; voice?: VoiceSessionProvider; equipment?: EquipmentClassifier };
 };
 
 const Params = z.object({ id: z.string().uuid() });
@@ -173,6 +174,7 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, 
   registerVoiceRoutes(ctx, providers?.voice);
   registerJournalRoutes(ctx);
   registerProgramRoutes(ctx);
+  registerEquipmentRoutes(ctx, providers?.equipment);
   extend?.(ctx);
 
   return app;

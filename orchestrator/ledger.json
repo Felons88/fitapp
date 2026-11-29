@@ -359,12 +359,14 @@
     "id": "F15",
     "title": "Equipment recognition",
     "spec": "features/F15-equipment-recognition.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F13",
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0019 equipment+equipment_scans, routes-equipment, sandbox classifier; 3 tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
