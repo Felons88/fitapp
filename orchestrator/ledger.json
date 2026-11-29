@@ -223,7 +223,7 @@
     "lease": null,
     "acceptance": "features/F08-ai-rest-coach.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "frontend": "missing",
       "unit_tests": "done",
       "integration": "blocked:B01",
@@ -505,7 +505,7 @@
     "lease": null,
     "acceptance": "features/F17-progressive-overload-engine.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "frontend": "missing",
       "unit_tests": "done"
     }
@@ -665,7 +665,7 @@
     "lease": null,
     "acceptance": "features/F22-personal-record-tracker.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "frontend": "missing",
       "unit_tests": "partial"
     }
@@ -1257,7 +1257,7 @@
     "lease": null,
     "acceptance": "features/F42-intelligent-training-streaks.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "frontend": "missing",
       "unit_tests": "partial"
     }
