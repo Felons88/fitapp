@@ -2,13 +2,37 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../design/tokens.dart';
 import '../../../design/widgets.dart';
+import '../../offline/journal.dart' show newUuid;
+import '../../offline/pending_workout.dart';
+import '../../offline/sync.dart';
 import '../domain/rest_timer.dart';
 import '../domain/workout_draft.dart';
 
 /// Active session editor matching references/03-workout-tracker.png.
-/// State is in-memory until the offline journal (platform task P03) lands; see ledger F12/F20.
+///
+/// When [pendingWorkouts] is wired (main.dart composition root) a confirmed
+/// set is journaled durably BEFORE any network call via
+/// [PendingWorkoutJournal.enqueueConfirmedEntry], then [syncEngine] drains it
+/// FIFO — an offline confirm survives app death and replays exactly once
+/// (`Idempotency-Key` dedupe). Without a journal (widget tests) the editor
+/// runs in-memory only.
 class TrainScreen extends StatefulWidget {
-  const TrainScreen({super.key});
+  const TrainScreen({
+    super.key,
+    this.pendingWorkouts,
+    this.syncEngine,
+    this.workoutId,
+    this.exerciseId,
+  });
+
+  final PendingWorkoutJournal? pendingWorkouts;
+  final SyncEngine? syncEngine;
+
+  /// Server ids for the session/exercise being edited. Until the workout API
+  /// lands they default to fresh client UUIDs — replay paths stay stable.
+  final String? workoutId;
+  final String? exerciseId;
+
   @override
   State<TrainScreen> createState() => _TrainScreenState();
 }
@@ -27,6 +51,23 @@ class _TrainScreenState extends State<TrainScreen> {
       SetEntry(index: 4, weight: 145, reps: 10),
     ],
   );
+  late final String _workoutId = widget.workoutId ?? newUuid();
+  late final String _exerciseId = widget.exerciseId ?? newUuid();
+
+  /// Write-ahead point for a set confirm: journal first (durable), then let
+  /// the engine replay it. Never awaits the drain — the UI stays local-first.
+  Future<void> _journalConfirmed(int i) async {
+    final pending = widget.pendingWorkouts;
+    if (pending == null) return;
+    await pending.enqueueConfirmedEntry(
+      workoutId: _workoutId,
+      exerciseId: _exerciseId,
+      entry: _draft.sets[i],
+      unit: _draft.unit,
+    );
+    final engine = widget.syncEngine;
+    if (engine != null) unawaited(engine.drain());
+  }
 
   double get _step => _draft.unit == WeightUnit.lb ? 5 : 2.5;
   String get _u => _draft.unit.name;
@@ -88,7 +129,13 @@ class _TrainScreenState extends State<TrainScreen> {
               entry: _draft.sets[i], unit: _u,
               onWeight: (d) => _apply(_draft.adjustWeight(i, d * _step)),
               onReps: (d) => _apply(_draft.adjustReps(i, d)),
-              onToggle: () { final was = _draft.sets[i].confirmed; _apply(_draft.toggleConfirm(i), startRest: !was); },
+              onToggle: () {
+                final was = _draft.sets[i].confirmed;
+                _apply(_draft.toggleConfirm(i), startRest: !was);
+                // Only a fresh confirm produces a mutation; un-confirming is
+                // a local draft change, not a server op.
+                if (!was) unawaited(_journalConfirmed(i));
+              },
             ),
             const SizedBox(height: Rs.s2),
             _RestBar(timer: _rest, fmt: _fmt, onPause: () => setState(() => _rest.isPaused ? _rest.resume() : _rest.pause()), onSkip: () => setState(_rest.skip)),

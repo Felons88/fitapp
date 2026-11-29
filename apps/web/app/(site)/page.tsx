@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const pillars = [
   { title: "Manual-first logging", body: "Sets, reps and weight in kg or lb. Works without a camera, a subscription or a connection." },
   { title: "Camera coaching, per exercise", body: "On-device pose tracking is enabled only for exercises that passed independent validation." },
@@ -7,11 +9,6 @@ const pillars = [
 export default function Home() {
   return (
     <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-16 px-6 py-16">
-      <header className="flex items-center gap-3">
-        <span aria-hidden className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-background font-black">R</span>
-        <span className="text-2xl font-extrabold italic">RepSense <span className="text-lime">AI</span></span>
-      </header>
-
       <section className="flex flex-col gap-6">
         <p className="text-sm uppercase tracking-widest text-muted">Intelligent fitness</p>
         <h1 className="max-w-3xl text-5xl font-extrabold leading-tight sm:text-6xl">
@@ -23,6 +20,20 @@ export default function Home() {
         <p className="w-fit rounded-2xl border border-white/10 bg-surface/70 px-5 py-3 text-sm text-muted">
           Private alpha. Mobile apps are not publicly available yet.
         </p>
+        <div className="flex flex-wrap gap-4">
+          <Link
+            href="/features"
+            className="rounded-2xl bg-lime px-5 py-3 text-sm font-extrabold text-background transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+          >
+            Explore features
+          </Link>
+          <Link
+            href="/pricing"
+            className="rounded-2xl border border-white/15 px-5 py-3 text-sm font-extrabold text-foreground transition-colors hover:border-lime/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+          >
+            See proposed pricing
+          </Link>
+        </div>
       </section>
 
       <section aria-labelledby="pillars" className="grid gap-4 sm:grid-cols-3">

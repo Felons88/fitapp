@@ -8,7 +8,7 @@ import { ExportSection } from "./export-section";
 import { DeleteSection } from "./delete-section";
 
 export const metadata: Metadata = {
-  title: "Privacy center — RepSense AI",
+  title: "Privacy center",
   description: "Review and revoke data consents, export your data, or delete your account.",
 };
 

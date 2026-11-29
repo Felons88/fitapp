@@ -5,6 +5,7 @@ import rateLimit from '@fastify/rate-limit';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { ConfirmSet, CreateWorkout, IdempotencyKeyHeader, IfMatchHeader, PatchWorkout } from '@repsense/contracts';
+import { rateLimiter } from './ratelimit.js';
 import type { Verifier } from './auth.js';
 import { withUser } from './db.js';
 import { HttpError, fromPg } from './errors.js';
@@ -13,6 +14,7 @@ import { registerPlanRoutes } from './routes-plans.js';
 import { registerHealthRoutes } from './routes-health.js';
 import { registerInsightRoutes } from './routes-insights.js';
 import { registerSocialRoutes } from './routes-social.js';
+import { registerTrainingRoutes } from './routes-training.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
 export type AppDeps = { pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number };
@@ -51,10 +53,15 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
     return reply.status(503).send({ code: 'unavailable', message: 'Service temporarily unavailable', request_id: String(req.id), field_errors: [] });
   });
 
+  const userLimit = rateLimiter({ windowMs: 60_000, max: 300 }); // per-user on top of the plugin's per-IP limit
+
   const authenticate = async (req: FastifyRequest): Promise<string> => {
     const h = req.headers.authorization;
     if (!h?.startsWith('Bearer ')) throw new HttpError(401, 'unauthenticated', 'Missing bearer token');
-    try { return (await verify(h.slice(7))).userId; } catch { throw new HttpError(401, 'unauthenticated', 'Invalid or expired token'); }
+    let uid: string;
+    try { uid = (await verify(h.slice(7))).userId; } catch { throw new HttpError(401, 'unauthenticated', 'Invalid or expired token'); }
+    userLimit(uid);
+    return uid;
   };
   const recentAuthAgeSeconds = async (req: FastifyRequest): Promise<number> => {
     const h = req.headers.authorization;
@@ -137,6 +144,7 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
   registerHealthRoutes(ctx);
   registerInsightRoutes(ctx);
   registerSocialRoutes(ctx);
+  registerTrainingRoutes(ctx);
 
   return app;
 }

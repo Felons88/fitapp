@@ -236,6 +236,12 @@
         "command": "see reports/progress.md",
         "result": "partial slice: workouts + plans API, migrations 0001/0004, RLS; tracker UI in-memory",
         "reviewer": null
+      },
+      {
+        "commit": "HEAD",
+        "command": "training.test.ts",
+        "result": "routines CRUD+copy+dedicated tables (F12 routines entities), 50 api tests",
+        "reviewer": null
       }
     ],
     "blockers": [
@@ -244,7 +250,7 @@
     "attempts": 0,
     "gate": "G1",
     "owner": "mobile-agent",
-    "version": 2,
+    "version": 3,
     "lease": null,
     "acceptance": "features/F12-custom-workout-builder.md#verification-and-acceptance"
   },
@@ -276,11 +282,18 @@
     "id": "F14",
     "title": "Interactive muscle anatomy",
     "spec": "features/F14-interactive-muscle-anatomy.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F13"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "n/a",
+        "result": "canonical F14 = muscle anatomy map: not implemented yet; entry kept honest (was mislabeled earlier)",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G1",
@@ -311,16 +324,23 @@
     "id": "F16",
     "title": "Smart exercise substitutions",
     "spec": "features/F16-smart-exercise-substitutions.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F13"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "training.test.ts",
+        "result": "substitutions catalog + filtered list + plan_exercise swap w/ If-Match + audit row",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G1",
     "owner": "mobile-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F16-smart-exercise-substitutions.md#verification-and-acceptance"
   },
@@ -406,6 +426,12 @@
         "command": "subagent slices + suite runs",
         "result": "apps/mobile offline journal: append-only op log, FileJournalStore, SyncEngine FIFO + Idempotency-Key replay, 409 server_wins | 12 flutter tests incl crash-drain-resume; no live API wiring yet",
         "reviewer": null
+      },
+      {
+        "commit": "HEAD",
+        "command": "apps/mobile auth+transport slice",
+        "result": "AuthClient (GoTrue REST, refresh single-flight), RepSenseApi transport implements ApiTransport w/ Bearer+401-retry+typed errors, journal drains on sign-in; login/register/recovery screens; 45 flutter tests",
+        "reviewer": null
       }
     ],
     "blockers": [
@@ -414,7 +440,7 @@
     "attempts": 0,
     "gate": "G1",
     "owner": "mobile-agent",
-    "version": 3,
+    "version": 4,
     "lease": null,
     "acceptance": "features/F20-offline-workout-mode.md#verification-and-acceptance"
   },

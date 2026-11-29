@@ -6,5 +6,6 @@ export * from './catalog.js';
 export * from './plans.js';
 export * from './nutrition.js';
 export * from './social.js';
+export * from './training.js';
 export * from './env.js';
 export { buildOpenApi } from './registry.js';
