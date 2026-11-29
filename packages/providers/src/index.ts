@@ -183,3 +183,20 @@ export class SandboxEquipmentClassifier implements EquipmentClassifier {
     return { candidates: [] as { label: string; confidence: number }[], sandbox: true };
   }
 }
+
+/** Error/crash reporting. Sandbox until a Sentry DSN lands (blockers.json B06+);
+ * the adapter buffers events for inspection but never claims delivery. */
+export interface ErrorReporter {
+  status(): ProviderStatus;
+  capture(error: Error, context?: Record<string, unknown>): Promise<{ eventId: string; delivered: boolean }>;
+  flush(): Promise<number>;
+}
+export class SandboxErrorReporter implements ErrorReporter {
+  readonly events: { message: string; context?: Record<string, unknown> }[] = [];
+  status() { return SB('sentry'); }
+  async capture(error: Error, context?: Record<string, unknown>) {
+    this.events.push({ message: error.message, context });
+    return { eventId: `snd-${randomUUID()}`, delivered: false };
+  }
+  async flush() { return this.events.length; }
+}

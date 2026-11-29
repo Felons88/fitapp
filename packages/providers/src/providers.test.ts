@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OpenFoodFactsLookup, SandboxBilling, SandboxEmail, SandboxFoodPhoto, SandboxLlm, SandboxPush, SandboxStorage, SandboxVoiceSession, SandboxWearable, SandboxEquipmentClassifier } from './index.js';
+import { OpenFoodFactsLookup, SandboxBilling, SandboxEmail, SandboxFoodPhoto, SandboxLlm, SandboxPush, SandboxStorage, SandboxVoiceSession, SandboxWearable, SandboxEquipmentClassifier, SandboxErrorReporter } from './index.js';
 
 describe('sandbox provider adapters', () => {
   it('every adapter is labeled sandbox with a disclosure note', () => {
@@ -101,5 +101,15 @@ describe('SandboxEquipmentClassifier (F15)', () => {
     const r = await c.classify('img');
     expect(r.candidates).toEqual([]);
     expect(r.sandbox).toBe(true);
+  });
+});
+
+describe('SandboxErrorReporter', () => {
+  it('buffers events honestly, never claims delivery', async () => {
+    const r = new SandboxErrorReporter();
+    const e = await r.capture(new Error('boom'), { screen: 'train' });
+    expect(e.delivered).toBe(false);
+    expect(await r.flush()).toBe(1);
+    expect(r.status().adapter).toBe('sandbox');
   });
 });
