@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29",
+  "updated": "2025-11-29",
   "commit": "e9121e1",
   "in_progress": [],
   "test_commands": {
@@ -17,11 +17,12 @@
   },
   "conventions": "new route: contracts zod .strict().openapi + routes-*.ts registerX(ctx) + app.ts two lines; new table: enable+force RLS, owner policy, touch_row/protect_owner, (owner_id,client_operation_id) unique; verify BEFORE ledger evidence",
   "next_actions": [
-    "wire /voice /anatomy /equipment /videos routes + progress nav cards after agents land",
-    "G0 verification wave (Dart client gen, Sentry DSN, release builds, CI observed, screenshot audit)",
-    "F45 AI summary when LLM creds land (B02)",
-    "screenshot design audit",
-    "final audit sweep"
+    "F01 backend: migration pose_sessions+pose_events tables; POST /v1/coach/sessions (+events); mobile CoachingSession drains SessionSummary",
+    "F20 backend: migration sync_operations table; POST /v1/sync/operations reconcile endpoint (conflict->current version); mobile drain calls it",
+    "F09 frontend: tool-call confirm card in voice screen (exercise+reps -> POST /v1/voice/validate-tool -> confirm -> POST set); still blocked:B01 for real voice",
+    "F12 e2e_tests: routines create->assign->complete flow e2e (only missing test dim)",
+    "F40 mobile: recovery screen now has GET /v1/recovery/workout — upgrade honest card to render picks (exercises/skippedMuscles/notes)",
+    "G0 verification wave + screenshot design audit + final audit sweep"
   ],
   "known_debt": [
     "Train flow mints client UUIDs for workout/exercise ids until server-minted ids exist",
@@ -30,5 +31,6 @@
     "support@repsense.ai email assumed, not verified",
     "contact agent for: sessions/dev-keys via flutter_secure_storage production swap",
     "mobile scroll-reveal helper now drags+ensureVisible for edge taps"
-  ]
+  ],
+  "last_commit": "d82e74a"
 }
