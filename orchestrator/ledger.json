@@ -400,6 +400,12 @@
         "command": "see reports/progress.md",
         "result": "partial slice: consent/idempotency/transactional writes; offline journal NOT implemented",
         "reviewer": null
+      },
+      {
+        "commit": "HEAD",
+        "command": "subagent slices + suite runs",
+        "result": "apps/mobile offline journal: append-only op log, FileJournalStore, SyncEngine FIFO + Idempotency-Key replay, 409 server_wins | 12 flutter tests incl crash-drain-resume; no live API wiring yet",
+        "reviewer": null
       }
     ],
     "blockers": [
@@ -408,7 +414,7 @@
     "attempts": 0,
     "gate": "G1",
     "owner": "mobile-agent",
-    "version": 2,
+    "version": 3,
     "lease": null,
     "acceptance": "features/F20-offline-workout-mode.md#verification-and-acceptance"
   },
@@ -815,6 +821,12 @@
         "command": "apps/worker test/achievements.test.ts",
         "result": "4 tests: first_workout/PR via outbox event, volume+count rules, streak gate, achievement.earned emitted; idempotent replay",
         "reviewer": null
+      },
+      {
+        "commit": "HEAD",
+        "command": "subagent slices + suite runs",
+        "result": "achievements API read route added | 36->43 api tests",
+        "reviewer": null
       }
     ],
     "blockers": [
@@ -824,7 +836,7 @@
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 2,
+    "version": 3,
     "lease": null,
     "acceptance": "features/F41-achievement-system.md#verification-and-acceptance"
   },
@@ -858,16 +870,23 @@
     "id": "F43",
     "title": "Friends and accountability",
     "spec": "features/F43-friends-and-accountability.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "subagent slices + suite runs",
+        "result": "friendship_pairs + visibility + transitions via 0008; routes accept/decline/revoke/block | 7 api tests; pgTAP green",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F43-friends-and-accountability.md#verification-and-acceptance"
   },
@@ -909,16 +928,23 @@
     "id": "F46",
     "title": "Fitness challenges",
     "spec": "features/F46-fitness-challenges.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F41"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "subagent slices + suite runs",
+        "result": "challenges + members + challenge_progress RPC on real data | api tests assert computed progress",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F46-fitness-challenges.md#verification-and-acceptance"
   },
@@ -958,6 +984,12 @@
         "command": "see reports/progress.md",
         "result": "partial slice: consent events, export, deletion tombstone + worker erasure",
         "reviewer": null
+      },
+      {
+        "commit": "HEAD",
+        "command": "subagent slices + suite runs",
+        "result": "web /settings/privacy: consent toggles, export, deletion w/ reauth state | 13 web tests + build",
+        "reviewer": null
       }
     ],
     "blockers": [
@@ -966,7 +998,7 @@
     "attempts": 0,
     "gate": "G1",
     "owner": "backend-agent",
-    "version": 2,
+    "version": 3,
     "lease": null,
     "acceptance": "features/F48-privacy-and-permission-center.md#verification-and-acceptance"
   },

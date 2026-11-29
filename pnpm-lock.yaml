@@ -106,6 +106,9 @@ importers:
       '@repsense/domain':
         specifier: workspace:^
         version: link:../../packages/domain
+      '@repsense/providers':
+        specifier: workspace:^
+        version: link:../../packages/providers
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -149,6 +152,18 @@ importers:
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/domain:
+    devDependencies:
+      '@types/node':
+        specifier: '22'
+        version: 22.20.7
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/providers:
     devDependencies:
       '@types/node':
         specifier: '22'

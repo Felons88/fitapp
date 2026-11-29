@@ -66,7 +66,7 @@ class RepCounter {
         if (angle < profile.topAngle - 5) { phase = RepPhase.descending; _cycleStart = f.tMs; _minAngle = angle; _visSum = vis; _visN = 1; }
       case RepPhase.descending:
         if (angle < _minAngle) _minAngle = angle;
-        if (angle <= profile.bottomAngle) phase = RepPhase.bottom;
+        if (angle <= profile.bottomAngle) { phase = RepPhase.bottom; }
         else if (angle >= profile.topAngle) { phase = RepPhase.top; _resetCycle(); } // partial rep: not counted
       case RepPhase.bottom:
         if (angle < _minAngle) _minAngle = angle;
