@@ -151,12 +151,14 @@
     "id": "F07",
     "title": "Movement consistency analysis",
     "spec": "features/F07-movement-consistency-analysis.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F03",
       "F06"
     ],
-    "evidence": [],
+    "evidence": [
+      "analyzeConsistency domain (tempo/ROM CV, provisional); tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G2",
@@ -169,11 +171,13 @@
     "id": "F08",
     "title": "AI rest coach",
     "spec": "features/F08-ai-rest-coach.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12"
     ],
-    "evidence": [],
+    "evidence": [
+      "recommendRest domain (goal+RPE); tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G3",
@@ -204,12 +208,14 @@
     "id": "F10",
     "title": "Personalized AI coaching memory",
     "spec": "features/F10-personalized-ai-coaching-memory.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F02",
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0015 coach_memory + consent-gated routes; 6 API tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G3",
@@ -560,11 +566,13 @@
     "id": "F23",
     "title": "Strength progression charts",
     "spec": "features/F23-strength-progression-charts.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F21"
     ],
-    "evidence": [],
+    "evidence": [
+      "GET /v1/analytics/progression (e1RM series); domain+API tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
@@ -577,11 +585,13 @@
     "id": "F24",
     "title": "Training volume analytics",
     "spec": "features/F24-training-volume-analytics.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F21"
     ],
-    "evidence": [],
+    "evidence": [
+      "GET /v1/analytics/volume (ISO-week kg buckets); tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
@@ -604,7 +614,8 @@
         "command": "body.test.ts",
         "result": "photo metadata + sandbox upload-intent (labeled, scoped keys), compare groundwork",
         "reviewer": null
-      }
+      },
+      "mobile photos screen + upload-intent sandbox + delete; 9 tests"
     ],
     "blockers": [],
     "attempts": 0,
@@ -627,11 +638,13 @@
     "id": "F26",
     "title": "Before-and-after photo comparison",
     "spec": "features/F26-before-and-after-photo-comparison.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F25"
     ],
-    "evidence": [],
+    "evidence": [
+      "mobile compare screen + /v1/photos/compare client; tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
@@ -691,11 +704,13 @@
     "id": "F29",
     "title": "Weekly AI performance reports",
     "spec": "features/F29-weekly-ai-performance-reports.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F21"
     ],
-    "evidence": [],
+    "evidence": [
+      "migration 0016 weekly_reports + generate_weekly_report RPC; worker hourly gen; 4 API + 3 worker tests"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
@@ -732,11 +747,13 @@
     "id": "F31",
     "title": "AI food camera",
     "spec": "features/F31-ai-food-camera.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      "GET /v1/foods/photo-estimate sandbox-labeled; photo provider iface"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
@@ -749,9 +766,11 @@
     "id": "F32",
     "title": "Barcode food scanner",
     "spec": "features/F32-barcode-food-scanner.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
+    "evidence": [
+      "GET /v1/foods/barcode|search via live OpenFoodFacts adapter"
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",

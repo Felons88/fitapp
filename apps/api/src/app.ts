@@ -20,6 +20,8 @@ import { registerBodyRoutes } from './routes-body.js';
 import { registerCalendarRoutes } from './routes-calendar.js';
 import { registerAdminRoutes } from './routes-admin.js';
 import { registerGenerateRoutes } from './routes-generate.js';
+import { registerMemoryRoutes } from './routes-memory.js';
+import { registerReportsRoutes } from './routes-reports.js';
 import { registerMealRoutes } from './routes-meals.js';
 import type { FoodLookupProvider, FoodPhotoProvider } from '@repsense/providers';
 import type { Ctx } from './routes-extra.js';
@@ -162,6 +164,8 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, 
   registerCalendarRoutes(ctx);
   registerAdminRoutes(ctx);
   registerGenerateRoutes(ctx);
+  registerMemoryRoutes(ctx);
+  registerReportsRoutes(ctx);
   registerMealRoutes(ctx, providers ?? {});
   extend?.(ctx);
 
