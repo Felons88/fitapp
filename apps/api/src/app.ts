@@ -31,6 +31,8 @@ import { registerJournalRoutes } from './routes-journal.js';
 import { registerVideoRoutes } from './routes-video.js';
 import { registerAssessmentRoutes } from './routes-assessments.js';
 import { registerWearableRoutes } from './routes-wearables.js';
+import { registerCoachRoutes } from './routes-coach.js';
+import { registerSyncRoutes } from './routes-sync.js';
 import { registerProgramRoutes } from './routes-programs.js';
 import type { Ctx } from './routes-extra.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
@@ -182,6 +184,8 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, 
   registerVideoRoutes(ctx);
   registerAssessmentRoutes(ctx);
   registerWearableRoutes(ctx, providers?.wearable ?? new SandboxWearable());
+  registerCoachRoutes(ctx);
+  registerSyncRoutes(ctx);
   extend?.(ctx);
 
   return app;

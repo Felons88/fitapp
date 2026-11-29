@@ -24,7 +24,7 @@
     "acceptance": "features/F01-live-ai-camera-coach.md#verification-and-acceptance",
     "dimensions": {
       "frontend": "partial",
-      "backend": "missing",
+      "backend": "done",
       "unit_tests": "done",
       "production_ready": "blocked:B10",
       "security": "partial"
@@ -602,7 +602,7 @@
     "dimensions": {
       "frontend": "partial",
       "backend": "done",
-      "database": "missing",
+      "database": "done",
       "integration": "partial",
       "unit_tests": "done",
       "integration_tests": "partial"
