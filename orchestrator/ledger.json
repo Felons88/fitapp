@@ -48,7 +48,14 @@
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F02-conversational-voice-trainer.md#verification-and-acceptance"
+    "acceptance": "features/F02-conversational-voice-trainer.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration": "blocked:B01",
+      "production_ready": "blocked:B01"
+    }
   },
   {
     "id": "F03",
@@ -72,7 +79,13 @@
     "owner": "vision-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F03-automatic-rep-counting.md#verification-and-acceptance"
+    "acceptance": "features/F03-automatic-rep-counting.md#verification-and-acceptance",
+    "dimensions": {
+      "frontend": "partial",
+      "backend": "n/a",
+      "unit_tests": "done",
+      "production_ready": "blocked:B09"
+    }
   },
   {
     "id": "F04",
@@ -92,7 +105,13 @@
     "owner": "vision-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F04-ai-form-correction.md#verification-and-acceptance"
+    "acceptance": "features/F04-ai-form-correction.md#verification-and-acceptance",
+    "dimensions": {
+      "frontend": "partial",
+      "backend": "n/a",
+      "unit_tests": "done",
+      "production_ready": "blocked:B09"
+    }
   },
   {
     "id": "F05",
@@ -118,7 +137,13 @@
     "owner": "vision-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F05-range-of-motion-tracking.md#verification-and-acceptance"
+    "acceptance": "features/F05-range-of-motion-tracking.md#verification-and-acceptance",
+    "dimensions": {
+      "frontend": "partial",
+      "backend": "n/a",
+      "unit_tests": "done",
+      "production_ready": "blocked:B09"
+    }
   },
   {
     "id": "F06",
@@ -170,7 +195,13 @@
     "owner": "vision-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F07-movement-consistency-analysis.md#verification-and-acceptance"
+    "acceptance": "features/F07-movement-consistency-analysis.md#verification-and-acceptance",
+    "dimensions": {
+      "frontend": "partial",
+      "backend": "n/a",
+      "unit_tests": "done",
+      "production_ready": "blocked:B09"
+    }
   },
   {
     "id": "F08",
@@ -190,7 +221,14 @@
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F08-ai-rest-coach.md#verification-and-acceptance"
+    "acceptance": "features/F08-ai-rest-coach.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration": "blocked:B01",
+      "production_ready": "blocked:B01"
+    }
   },
   {
     "id": "F09",
@@ -210,7 +248,14 @@
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F09-voice-controlled-workout-logging.md#verification-and-acceptance"
+    "acceptance": "features/F09-voice-controlled-workout-logging.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration": "blocked:B01",
+      "production_ready": "blocked:B01"
+    }
   },
   {
     "id": "F10",
@@ -230,7 +275,16 @@
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F10-personalized-ai-coaching-memory.md#verification-and-acceptance"
+    "acceptance": "features/F10-personalized-ai-coaching-memory.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "done",
+      "security": "done",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "production_ready": "blocked:B02"
+    }
   },
   {
     "id": "F11",
@@ -353,7 +407,15 @@
     "owner": "mobile-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F14-interactive-muscle-anatomy.md#verification-and-acceptance"
+    "acceptance": "features/F14-interactive-muscle-anatomy.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "production_ready": "blocked:B07"
+    }
   },
   {
     "id": "F15",
@@ -373,7 +435,16 @@
     "owner": "vision-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F15-equipment-recognition.md#verification-and-acceptance"
+    "acceptance": "features/F15-equipment-recognition.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "integration": "partial",
+      "production_ready": "blocked:B02"
+    }
   },
   {
     "id": "F16",
@@ -397,7 +468,15 @@
     "owner": "mobile-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F16-smart-exercise-substitutions.md#verification-and-acceptance"
+    "acceptance": "features/F16-smart-exercise-substitutions.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "production_ready": "blocked:B07"
+    }
   },
   {
     "id": "F17",
@@ -424,7 +503,12 @@
     "owner": "ai-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F17-progressive-overload-engine.md#verification-and-acceptance"
+    "acceptance": "features/F17-progressive-overload-engine.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "done"
+    }
   },
   {
     "id": "F18",
@@ -469,7 +553,14 @@
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F19-specialized-career-training.md#verification-and-acceptance"
+    "acceptance": "features/F19-specialized-career-training.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F20",
@@ -572,7 +663,12 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F22-personal-record-tracker.md#verification-and-acceptance"
+    "acceptance": "features/F22-personal-record-tracker.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "partial"
+    }
   },
   {
     "id": "F23",
@@ -592,7 +688,13 @@
     "owner": "backend-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F23-strength-progression-charts.md#verification-and-acceptance"
+    "acceptance": "features/F23-strength-progression-charts.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "frontend": "done",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F24",
@@ -612,7 +714,13 @@
     "owner": "backend-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F24-training-volume-analytics.md#verification-and-acceptance"
+    "acceptance": "features/F24-training-volume-analytics.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "frontend": "done",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F25",
@@ -665,7 +773,16 @@
     "owner": "backend-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F26-before-and-after-photo-comparison.md#verification-and-acceptance"
+    "acceptance": "features/F26-before-and-after-photo-comparison.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "done",
+      "security": "done",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "integration": "blocked:B12"
+    }
   },
   {
     "id": "F27",
@@ -715,7 +832,16 @@
     "owner": "vision-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F28-ai-workout-video-review.md#verification-and-acceptance"
+    "acceptance": "features/F28-ai-workout-video-review.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "integration": "partial",
+      "production_ready": "blocked:B09"
+    }
   },
   {
     "id": "F29",
@@ -734,7 +860,15 @@
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F29-weekly-ai-performance-reports.md#verification-and-acceptance"
+    "acceptance": "features/F29-weekly-ai-performance-reports.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "done",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "production_ready": "blocked:B02"
+    }
   },
   {
     "id": "F30",
@@ -758,7 +892,12 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F30-fitness-assessments.md#verification-and-acceptance"
+    "acceptance": "features/F30-fitness-assessments.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "frontend": "missing",
+      "unit_tests": "done"
+    }
   },
   {
     "id": "F31",
@@ -777,7 +916,14 @@
     "owner": "ai-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F31-ai-food-camera.md#verification-and-acceptance"
+    "acceptance": "features/F31-ai-food-camera.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration": "blocked:B02",
+      "production_ready": "blocked:B08"
+    }
   },
   {
     "id": "F32",
@@ -794,7 +940,14 @@
     "owner": "backend-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F32-barcode-food-scanner.md#verification-and-acceptance"
+    "acceptance": "features/F32-barcode-food-scanner.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration": "partial",
+      "production_ready": "blocked:B08"
+    }
   },
   {
     "id": "F33",
@@ -874,7 +1027,15 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F35-protein-tracking.md#verification-and-acceptance"
+    "acceptance": "features/F35-protein-tracking.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "partial",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "production_ready": "blocked:B08"
+    }
   },
   {
     "id": "F36",
@@ -961,7 +1122,14 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F38-daily-readiness-assessment.md#verification-and-acceptance"
+    "acceptance": "features/F38-daily-readiness-assessment.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F39",
@@ -985,7 +1153,13 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F39-wearable-integrations.md#verification-and-acceptance"
+    "acceptance": "features/F39-wearable-integrations.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration": "blocked:B10"
+    }
   },
   {
     "id": "F40",
@@ -1081,7 +1255,12 @@
     "owner": "mobile-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F42-intelligent-training-streaks.md#verification-and-acceptance"
+    "acceptance": "features/F42-intelligent-training-streaks.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "partial"
+    }
   },
   {
     "id": "F43",
@@ -1171,7 +1350,16 @@
     "owner": "mobile-agent",
     "version": 1,
     "lease": null,
-    "acceptance": "features/F45-ai-fitness-journal.md#verification-and-acceptance"
+    "acceptance": "features/F45-ai-fitness-journal.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "done",
+      "security": "partial",
+      "unit_tests": "done",
+      "integration_tests": "done",
+      "production_ready": "blocked:B02"
+    }
   },
   {
     "id": "F46",

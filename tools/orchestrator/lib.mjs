@@ -7,6 +7,10 @@ const DONE = ['verified', 'released'];
 
 export const load = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 
+// ADR-0011: every entry carries per-dimension status so 'partial' can't hide
+// which layer is missing. Value vocab: done | partial | missing | n/a | blocked:<blocker-id>
+export const DIM_VALUE = /^(done|partial|missing|n\/a|blocked:B\d+)$/;
+
 export function validate(entries, { specExists = () => true } = {}) {
   const errors = [];
   const byId = new Map();
@@ -30,6 +34,8 @@ export function validate(entries, { specExists = () => true } = {}) {
     if (['ready', 'in_progress', 'review', ...DONE].includes(e.status))
       for (const d of e.dependencies) if (byId.get(d) && !DONE.includes(byId.get(d).status)) err(`${e.status} but dependency ${d} not verified`);
     if (e.status === 'partial' && !e.evidence.length && !e.blockers.length) err('partial without evidence or blocker note');
+    if (!e.dimensions || typeof e.dimensions !== 'object') err('missing dimensions');
+    else for (const [k, v] of Object.entries(e.dimensions)) if (!DIM_VALUE.test(v)) err(`bad dimension ${k}=${v}`);
     if (DONE.includes(e.status)) {
       if (!e.evidence.length) err('verified without evidence');
       for (const ev of e.evidence) {
