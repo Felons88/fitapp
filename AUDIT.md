@@ -26,3 +26,10 @@ Resolved by ADR (see docs/adr): idempotency/versioning scheme (0001), generic vs
 Still open: per-exercise thresholds and datasets; Elite/free tier limits; F35 consumes food entries owned by F33's domain (needs data-ownership matrix, task P02); F46 has no dependency on F43 although challenges may be social; no reference renders for onboarding, nutrition, recovery, voice; legal/provider/store verification; macOS and physical-device evidence unavailable on this machine; Docker daemon and pnpm unavailable at time of audit.
 
 MANIFEST.sha256 records the original package only; files changed after import (ledger.json, AUDIT.md) intentionally differ.
+
+## Re-audit 2026-11-29 (implementation state)
+All 50 features have code evidence; ledger status `partial` across the board with per-dimension tracking (ADR-0011) enforced by `tools/orchestrator/validate.mjs` (16 tests, green).
+
+Resolved since last audit: ADR-0011 (dimension tracking); Elite/free tier limits seeded in `tier_limits` (mirrored on /pricing); F46↔F43 social dependency satisfied by shared tables; onboarding/nutrition/recovery/voice reference renders now exist as implemented screens.
+
+Still open: per-exercise CV thresholds + labeled datasets (B09); physical-device and macOS build evidence (B10); provider credentials B01–B05, B08, B12; legal/store review (B11); F20 server-side sync table; F12 e2e.
