@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-28",
-  "commit": "67c6a46",
+  "updated": "2026-11-29",
+  "commit": "e9121e1",
   "in_progress": [],
   "test_commands": {
     "db": "supabase db reset && supabase test db",
@@ -17,19 +17,15 @@
   },
   "conventions": "new route: contracts zod .strict().openapi + routes-*.ts registerX(ctx) + app.ts two lines; new table: enable+force RLS, owner policy, touch_row/protect_owner, (owner_id,client_operation_id) unique; verify BEFORE ledger evidence",
   "next_actions": [
-    "mobile muscle-anatomy screen (F14 UI)",
-    "equipment scan UI (F15, manual-confirm path)",
-    "video review UI (F28 queued-state)",
-    "voice coach UI shell (F02, gated on sandbox session)",
-    "F04 live camera pipeline (camera plugin + pose estimator wiring)",
-    "F45 AI summary when LLM creds land",
-    "G0 verification wave",
+    "wire /voice /anatomy /equipment /videos routes + progress nav cards after agents land",
+    "G0 verification wave (Dart client gen, Sentry DSN, release builds, CI observed, screenshot audit)",
+    "F45 AI summary when LLM creds land (B02)",
     "screenshot design audit",
     "final audit sweep"
   ],
   "known_debt": [
     "Train flow mints client UUIDs for workout/exercise ids until server-minted ids exist",
-    "TestWidgetsFlutterBinding mocks HttpClient globally \u00e2\u20ac\u201d auth unit vs widget tests split by design",
+    "TestWidgetsFlutterBinding mocks HttpClient globally â€” auth unit vs widget tests split by design",
     "pgTAP must run before vitest on shared DB",
     "support@repsense.ai email assumed, not verified",
     "contact agent for: sessions/dev-keys via flutter_secure_storage production swap",

@@ -13,8 +13,12 @@ import '../../design/tokens.dart';
 import '../../design/widgets.dart';
 import '../analytics/analytics_screen.dart';
 import '../analytics/analytics_service.dart';
+import '../anatomy/anatomy_screen.dart';
+import '../anatomy/anatomy_service.dart';
 import '../calendar/calendar_screen.dart';
 import '../calendar/calendar_service.dart';
+import '../equipment/equipment_screen.dart';
+import '../equipment/equipment_service.dart';
 import '../history/history_screen.dart';
 import '../history/history_service.dart';
 import '../journal/journal_screen.dart';
@@ -30,6 +34,10 @@ import '../reports/reports_screen.dart';
 import '../reports/reports_service.dart';
 import '../social/social_screen.dart';
 import '../social/social_service.dart';
+import '../videos/videos_screen.dart';
+import '../videos/videos_service.dart';
+import '../voice/voice_screen.dart';
+import '../voice/voice_service.dart';
 import 'achievements_screen.dart';
 import 'progress_service.dart';
 
@@ -61,6 +69,10 @@ class ProgressScreen extends StatefulWidget {
     this.journal,
     this.memory,
     this.reports,
+    this.anatomy,
+    this.equipment,
+    this.videos,
+    this.voice,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -90,6 +102,16 @@ class ProgressScreen extends StatefulWidget {
 
   /// Feeds the pushed Weekly report route (F29); null in bare test shells.
   final ReportsService? reports;
+
+  /// Feeds the pushed Muscle map route (F14); null in bare test shells.
+  final AnatomyService? anatomy;
+
+  /// Feeds the pushed Equipment scan route (F15); null in bare test shells.
+  final EquipmentService? equipment;
+
+  /// Feeds the pushed Video review route (F28); null in bare test shells.
+  final VideoReviewService? videos;
+  final VoiceService? voice;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -227,6 +249,34 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => ReportsScreen(service: service)));
   }
 
+  void _openAnatomy() {
+    final service = widget.anatomy;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AnatomyScreen(service: service)));
+  }
+
+  void _openEquipment() {
+    final service = widget.equipment;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => EquipmentScreen(service: service)));
+  }
+
+  void _openVideos() {
+    final service = widget.videos;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => VideosScreen(service: service, catalog: widget.catalog)));
+  }
+
+  void _openVoice() {
+    final service = widget.voice;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => VoiceCoachScreen(service: service)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -360,6 +410,47 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
               ),
             ]),
+          if (widget.anatomy != null || widget.equipment != null)
+            Row(children: [
+              if (widget.anatomy != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.accessibility_new_outlined,
+                    label: 'Muscle map',
+                    onTap: _openAnatomy,
+                  ),
+                ),
+              if (widget.anatomy != null && widget.equipment != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.equipment != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.photo_camera_outlined,
+                    label: 'Equipment',
+                    onTap: _openEquipment,
+                  ),
+                ),
+            ]),
+          if (widget.videos != null)
+            Row(children: [
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.videocam_outlined,
+                  label: 'Video review',
+                  onTap: _openVideos,
+                ),
+              ),
+            ]),
+          if (widget.voice != null)
+            Row(children: [
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.mic_none_outlined,
+                  label: 'Voice coach',
+                  onTap: _openVoice,
+                ),
+              ),
+            ]),
           if (widget.nutrition != null ||
               widget.history != null ||
               widget.social != null ||
@@ -369,6 +460,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
               widget.journal != null ||
               widget.memory != null ||
               widget.reports != null ||
+              widget.anatomy != null ||
+              widget.equipment != null ||
+              widget.videos != null ||
+              widget.voice != null ||
               widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),

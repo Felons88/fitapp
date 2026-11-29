@@ -7,9 +7,13 @@ import '../core/auth/auth.dart';
 import '../design/theme.dart';
 import '../features/analytics/analytics_screen.dart';
 import '../features/analytics/analytics_service.dart';
+import '../features/anatomy/anatomy_screen.dart';
+import '../features/anatomy/anatomy_service.dart';
 import '../features/auth/auth_flow.dart';
 import '../features/calendar/calendar_screen.dart';
 import '../features/calendar/calendar_service.dart';
+import '../features/equipment/equipment_screen.dart';
+import '../features/equipment/equipment_service.dart';
 import '../features/history/history_service.dart';
 import '../features/home/home_screen.dart';
 import '../features/journal/journal_screen.dart';
@@ -38,6 +42,10 @@ import '../features/social/challenges_screen.dart';
 import '../features/social/social_screen.dart';
 import '../features/social/social_service.dart';
 import '../features/train/presentation/train_screen.dart';
+import '../features/videos/videos_screen.dart';
+import '../features/videos/videos_service.dart';
+import '../features/voice/voice_screen.dart';
+import '../features/voice/voice_service.dart';
 
 /// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
 /// Progress, Profile. The design's third tab is "Explore" — here it is the
@@ -80,6 +88,12 @@ GoRouter buildRouter({
   // Coach memory needs it for DELETE only; upserts ride putJson (MemoryService).
   final memory = api == null ? null : MemoryService(api, auth: auth);
   final reports = api == null ? null : ReportsService(api);
+  // F14/F15/F28 — all GET/POST, so they ride RepSenseApi's authed transport
+  // directly (If-Match goes through postJson's headers parameter).
+  final anatomy = api == null ? null : AnatomyService(api);
+  final equipment = api == null ? null : EquipmentService(api);
+  final videos = api == null ? null : VideoReviewService(api);
+  final voice = api == null ? null : VoiceService(api);
 
   return GoRouter(
       initialLocation: '/home',
@@ -97,7 +111,7 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -119,6 +133,10 @@ GoRouter buildRouter({
         GoRoute(path: '/journal', builder: (c, s) => JournalScreen(service: journal)),
         GoRoute(path: '/memory', builder: (c, s) => MemoryScreen(service: memory)),
         GoRoute(path: '/reports', builder: (c, s) => ReportsScreen(service: reports)),
+        GoRoute(path: '/anatomy', builder: (c, s) => AnatomyScreen(service: anatomy)),
+        GoRoute(path: '/equipment', builder: (c, s) => EquipmentScreen(service: equipment)),
+        GoRoute(path: '/videos', builder: (c, s) => VideosScreen(service: videos, catalog: catalog)),
+        GoRoute(path: '/voice', builder: (c, s) => VoiceCoachScreen(service: voice)),
       ],
     );
 }
