@@ -1,0 +1,20 @@
+{
+  "name": "repsense",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "ledger:validate": "node tools/orchestrator/validate.mjs",
+    "ledger:test": "node --test tools/orchestrator/",
+    "secrets:scan": "node tools/security/secret-scan.mjs",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build",
+    "openapi": "pnpm --filter @repsense/contracts openapi"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

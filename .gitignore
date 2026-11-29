@@ -8,3 +8,5 @@ build/
 .DS_Store
 coverage/
 *.log
+supabase/.temp/
+supabase/.branches/
