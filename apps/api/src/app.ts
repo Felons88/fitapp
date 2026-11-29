@@ -23,8 +23,10 @@ import { registerGenerateRoutes } from './routes-generate.js';
 import { registerMemoryRoutes } from './routes-memory.js';
 import { registerReportsRoutes } from './routes-reports.js';
 import { registerMealRoutes } from './routes-meals.js';
+import { registerProgramRoutes } from './routes-programs.js';
 import type { FoodLookupProvider, FoodPhotoProvider, VoiceSessionProvider } from '@repsense/providers';
 import { registerVoiceRoutes } from './routes-voice.js';
+import { registerJournalRoutes } from './routes-journal.js';
 import type { Ctx } from './routes-extra.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
@@ -168,7 +170,9 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300, 
   registerMemoryRoutes(ctx);
   registerReportsRoutes(ctx);
   registerMealRoutes(ctx, providers ?? {});
+  registerProgramRoutes(ctx);
   registerVoiceRoutes(ctx, providers?.voice);
+  registerJournalRoutes(ctx);
   extend?.(ctx);
 
   return app;
