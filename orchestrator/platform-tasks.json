@@ -1,7 +1,98 @@
 [
-  {"id":"P01","title":"Auth and session (Supabase Auth, JWT verification, MFA step-up, logout revoke)","gate":"G1","owner":"backend-agent","dependencies":[],"status":"specified","spec":"security/02-auth.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null},
-  {"id":"P02","title":"Schema baseline, data-ownership matrix (ADR-0004), RLS test harness","gate":"G1","owner":"backend-agent","dependencies":[],"status":"specified","spec":"architecture/02-data.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null},
-  {"id":"P03","title":"Offline sync journal and conflict resolution","gate":"G1","owner":"mobile-agent","dependencies":["P02"],"status":"specified","spec":"architecture/06-sync.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null},
-  {"id":"P04","title":"Exercise catalog seed and content pipeline (licensed content required)","gate":"G1","owner":"content-agent","dependencies":["P02"],"status":"blocked","spec":"operations/08-content.md","evidence":[],"blockers":["Licensed exercise videos and trainer review not available; sandbox catalog without media only"],"attempts":0,"version":1,"lease":null},
-  {"id":"P05","title":"CI, contract tests and evidence capture","gate":"G0","owner":"architect-agent","dependencies":[],"status":"specified","spec":"qa/01-strategy.md","evidence":[],"blockers":[],"attempts":0,"version":1,"lease":null}
+  {
+    "id": "P01",
+    "title": "Auth and session (Supabase Auth, JWT verification, MFA step-up, logout revoke)",
+    "gate": "G1",
+    "owner": "backend-agent",
+    "dependencies": [],
+    "status": "review",
+    "spec": "security/02-auth.md",
+    "evidence": [
+      {
+        "commit": "feffbef",
+        "command": "pnpm --filter @repsense/api test",
+        "result": "10 passed: forged/missing token 401 against real GoTrue JWKS (ES256), ownership via RLS"
+      }
+    ],
+    "blockers": [
+      "Remaining: login/signup UI, MFA step-up enforcement for destructive actions, session revoke tests"
+    ],
+    "attempts": 0,
+    "version": 2,
+    "lease": null
+  },
+  {
+    "id": "P02",
+    "title": "Schema baseline, data-ownership matrix (ADR-0004), RLS test harness",
+    "gate": "G1",
+    "owner": "backend-agent",
+    "dependencies": [],
+    "status": "review",
+    "spec": "architecture/02-data.md",
+    "evidence": [
+      {
+        "commit": "feffbef",
+        "command": "supabase db reset && supabase test db",
+        "result": "31 pgTAP tests passed on real Postgres 17 (RLS enabled+forced on all public tables, two-user isolation, immutable owner, idempotent confirm_set, append-only audit)"
+      }
+    ],
+    "blockers": [],
+    "attempts": 0,
+    "version": 2,
+    "lease": null
+  },
+  {
+    "id": "P03",
+    "title": "Offline sync journal and conflict resolution",
+    "gate": "G1",
+    "owner": "mobile-agent",
+    "dependencies": [
+      "P02"
+    ],
+    "status": "specified",
+    "spec": "architecture/06-sync.md",
+    "evidence": [],
+    "blockers": [],
+    "attempts": 0,
+    "version": 1,
+    "lease": null
+  },
+  {
+    "id": "P04",
+    "title": "Exercise catalog seed and content pipeline (licensed content required)",
+    "gate": "G1",
+    "owner": "content-agent",
+    "dependencies": [
+      "P02"
+    ],
+    "status": "blocked",
+    "spec": "operations/08-content.md",
+    "evidence": [],
+    "blockers": [
+      "Licensed exercise videos and trainer review not available; sandbox catalog without media only"
+    ],
+    "attempts": 0,
+    "version": 1,
+    "lease": null
+  },
+  {
+    "id": "P05",
+    "title": "CI, contract tests and evidence capture",
+    "gate": "G0",
+    "owner": "architect-agent",
+    "dependencies": [],
+    "status": "review",
+    "spec": "qa/01-strategy.md",
+    "evidence": [
+      {
+        "commit": "feffbef",
+        "command": "pnpm --filter @repsense/contracts test; flutter test; pnpm --filter web test/build; pnpm audit --prod; pnpm secrets:scan",
+        "result": "contracts 6, api 10, web 5, flutter 8 tests passed; web build ok; audit: no known vulnerabilities; secret scan ok. CI workflow written but NOT yet observed running on GitHub."
+      }
+    ],
+    "blockers": [],
+    "attempts": 0,
+    "version": 2,
+    "lease": null
+  }
 ]
