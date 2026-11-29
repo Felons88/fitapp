@@ -26,6 +26,9 @@ importers:
       '@repsense/domain':
         specifier: workspace:^
         version: link:../../packages/domain
+      '@repsense/providers':
+        specifier: workspace:^
+        version: link:../../packages/providers
       fastify:
         specifier: ^5.12.8
         version: 5.12.8

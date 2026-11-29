@@ -72,11 +72,11 @@ describe('muscle recovery map API (F37)', () => {
   it('returns estimated muscle status from real load', async () => {
     const r = (await app.inject({ method: 'GET', url: '/v1/recovery/map', headers: h(a) })).json().data;
     expect(r.disclaimer).toMatch(/estimated/i);
-    const quads = r.muscles.find((m) => m.muscle === 'quads');
-    expect(quads.sets ?? quads.status).toBeDefined();
+    const muscles = r.muscles as { muscle: string; status: string; basis?: string }[];
+    const quads = muscles.find((m) => m.muscle === 'quads')!;
     expect(quads.status).toMatch(/fatigued|recovering/);
-    expect(r.muscles.find((m) => m.muscle === 'biceps').status).toBe('recovered');
+    expect(muscles.find((m) => m.muscle === 'biceps')!.status).toBe('recovered');
     const b = await makeUser();
-    expect((await app.inject({ method: 'GET', url: '/v1/recovery/map', headers: h(b) })).json().data.muscles.every((m) => m.basis === 'no recent load')).toBe(true);
+    expect((await app.inject({ method: 'GET', url: '/v1/recovery/map', headers: h(b) })).json().data.muscles.every((m: { basis: string }) => m.basis === 'no recent load')).toBe(true);
   });
 });

@@ -8,11 +8,16 @@ import 'package:flutter/material.dart';
 import '../../core/auth/auth.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
+import '../settings/settings_screen.dart';
+import '../settings/settings_service.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.auth});
+  const ProfileScreen({super.key, this.auth, this.prefs});
 
   final AuthClient? auth;
+
+  /// Feeds the pushed Settings route; null when no API client is wired.
+  final NotificationPrefsService? prefs;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -78,6 +83,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Rs.danger))
                   : const Icon(Icons.logout),
               label: const Text('Sign out'),
+            ),
+          ),
+        ],
+        // Settings rides a pushed route — the shell stays at five tabs. It's
+        // API-gated (not auth-gated) so it also shows in bare test shells.
+        if (widget.prefs != null) ...[
+          const SizedBox(height: Rs.s3),
+          SizedBox(
+            height: Rs.minTarget,
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Rs.text,
+                side: const BorderSide(color: Rs.outline),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rs.rLg)),
+                textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => SettingsScreen(
+                          service: widget.prefs, auth: widget.auth))),
+              icon: const Icon(Icons.settings_outlined),
+              label: const Text('Settings'),
             ),
           ),
         ],

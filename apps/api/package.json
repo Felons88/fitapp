@@ -14,6 +14,7 @@
     "@fastify/rate-limit": "^11.3.0",
     "@repsense/contracts": "workspace:^",
     "@repsense/domain": "workspace:^",
+    "@repsense/providers": "workspace:^",
     "fastify": "^5.12.8",
     "jose": "^6.2.18",
     "pg": "^8.23.1",

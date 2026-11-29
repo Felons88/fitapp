@@ -573,18 +573,34 @@
     "id": "F25",
     "title": "Private progress photo timeline",
     "spec": "features/F25-private-progress-photo-timeline.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "body.test.ts",
+        "result": "photo metadata + sandbox upload-intent (labeled, scoped keys), compare groundwork",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
-    "acceptance": "features/F25-private-progress-photo-timeline.md#verification-and-acceptance"
+    "acceptance": "features/F25-private-progress-photo-timeline.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "security": "done",
+      "frontend": "missing",
+      "integration": "blocked:B12",
+      "integration_tests": "done",
+      "production_ready": "blocked:B12"
+    }
   },
   {
     "id": "F26",
@@ -607,16 +623,29 @@
     "id": "F27",
     "title": "Body measurement tracking",
     "spec": "features/F27-body-measurement-tracking.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "body.test.ts",
+        "result": "measurements CRUD/history/latest-per-kind, unit from profile",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
-    "acceptance": "features/F27-body-measurement-tracking.md#verification-and-acceptance"
+    "acceptance": "features/F27-body-measurement-tracking.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F28",
@@ -818,18 +847,32 @@
     "id": "F37",
     "title": "Muscle recovery map",
     "spec": "features/F37-muscle-recovery-map.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F21"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "domain recovery-map + /v1/recovery/map",
+        "result": "per-muscle estimate from real load + soreness; labeled estimate",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
-    "acceptance": "features/F37-muscle-recovery-map.md#verification-and-acceptance"
+    "acceptance": "features/F37-muscle-recovery-map.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "missing",
+      "unit_tests": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F38",
@@ -885,19 +928,31 @@
     "id": "F40",
     "title": "Recovery workout generator",
     "spec": "features/F40-recovery-workout-generator.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F38",
       "F11"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "domain recoveryWorkout",
+        "result": "deterministic exclusion of fatigued primaries; no route yet",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "ai-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
-    "acceptance": "features/F40-recovery-workout-generator.md#verification-and-acceptance"
+    "acceptance": "features/F40-recovery-workout-generator.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "partial",
+      "frontend": "missing",
+      "unit_tests": "done"
+    }
   },
   {
     "id": "F41",
@@ -1010,6 +1065,12 @@
         "command": "notify.test.ts + notifications.test.ts",
         "result": "prefs/devices/scheduled+definer RPC, dispatcher w/ quiet hours+dedupe+sends log, SandboxPush; api 58, worker 19",
         "reviewer": null
+      },
+      {
+        "commit": "HEAD",
+        "command": "web settings/notifications",
+        "result": "prefs UI + device sandbox register + feed",
+        "reviewer": null
       }
     ],
     "blockers": [],
@@ -1023,7 +1084,7 @@
       "backend": "done",
       "database": "done",
       "security": "done",
-      "frontend": "missing",
+      "frontend": "done",
       "integration": "blocked:B11",
       "integration_tests": "done",
       "unit_tests": "done",

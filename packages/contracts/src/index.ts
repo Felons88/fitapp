@@ -8,5 +8,6 @@ export * from './nutrition.js';
 export * from './social.js';
 export * from './training.js';
 export * from './notifications.js';
+export * from './body.js';
 export * from './env.js';
 export { buildOpenApi } from './registry.js';

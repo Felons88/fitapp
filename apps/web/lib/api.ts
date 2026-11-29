@@ -147,9 +147,14 @@ export async function parseProblem(res: Pick<Response, "status" | "statusText" |
 
 export type ApiFetchOptions = {
   token: string;
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   idempotencyKey?: string;
+  /**
+   * Optimistic-concurrency guard for versioned resources (ADR-0001). Sent as a
+   * quoted integer — `If-Match: "3"` — matching the API's IfMatchHeader regex.
+   */
+  ifMatch?: number;
   baseUrl?: string;
   fetchImpl?: typeof fetch;
 };
@@ -165,6 +170,7 @@ export async function apiFetch<T>(path: string, opts: ApiFetchOptions): Promise<
       accept: "application/json",
       ...(opts.body !== undefined ? { "content-type": "application/json" } : {}),
       ...(opts.idempotencyKey ? { "idempotency-key": opts.idempotencyKey } : {}),
+      ...(opts.ifMatch !== undefined ? { "if-match": `"${opts.ifMatch}"` } : {}),
     },
     ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
   });
@@ -229,4 +235,168 @@ export function requestDeletion(token: string, idempotencyKey: string, opts: Par
 
 export function getEntitlement(token: string, opts: Partial<ApiFetchOptions> = {}) {
   return apiFetch<Entitlement>("/v1/me/entitlement", { ...opts, token });
+}
+
+// ---- Notifications (F44 smart notifications; mirrors contracts/src/notifications.ts) ----
+
+/** Mirrors `NotificationCategory` in packages/contracts/src/notifications.ts. */
+export const NOTIFICATION_CATEGORIES = [
+  "workout_reminders",
+  "recovery_reminders",
+  "hydration_reminders",
+  "weekly_report",
+  "prs",
+  "achievements",
+  "challenge_updates",
+  "friend_activity",
+  "security",
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+export type NotificationCategories = Record<NotificationCategory, boolean>;
+
+export type QuietHours = { start: string; end: string };
+
+/** PUT body: full replace of the preference row. `version` is not part of the body. */
+export type NotificationPreferencesPut = {
+  categories: NotificationCategories;
+  quiet_hours: QuietHours | null;
+  timezone: string;
+  push_enabled: boolean;
+};
+
+export type NotificationPreferences = NotificationPreferencesPut & { version: number };
+
+/** Mirrors `NotificationStatus` in the contracts package. */
+export const NOTIFICATION_STATUSES = ["pending", "sent", "failed", "skipped_pref", "skipped_quiet"] as const;
+export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
+
+export type ScheduledNotification = {
+  id: string;
+  owner_id: string;
+  category: NotificationCategory;
+  send_at: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  status: NotificationStatus;
+  dedupe_key: string | null;
+  version: number;
+};
+
+export type NotificationSend = {
+  id: string;
+  scheduled_id: string | null;
+  provider: string;
+  provider_id: string | null;
+  sent_at: string | null;
+  outcome: "delivered" | "sent" | "failed";
+};
+
+/** GET /v1/notifications response: recent scheduled rows plus the send log. */
+export type NotificationFeed = { scheduled: ScheduledNotification[]; sends: NotificationSend[] };
+
+export type DevicePlatform = "fcm" | "apns" | "web";
+
+export type DeviceToken = {
+  id: string;
+  owner_id: string;
+  platform: DevicePlatform;
+  token: string;
+  registered_at: string | null;
+  revoked_at: string | null;
+  version: number;
+};
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Validates client-controlled notification preference input against the
+ * NotificationPreferencesPut contract (all 9 category keys required, HH:MM
+ * quiet hours, IANA timezone 1–64 chars, boolean push flag). Omitted
+ * `quiet_hours`/`timezone`/`push_enabled` fall back to the API defaults.
+ */
+export function parseNotificationPreferencesPut(
+  raw: unknown,
+): { ok: true; value: NotificationPreferencesPut } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+
+  const cats = (typeof r.categories === "object" && r.categories !== null ? r.categories : {}) as Record<string, unknown>;
+  const categories = {} as NotificationCategories;
+  for (const key of NOTIFICATION_CATEGORIES) {
+    const v = cats[key];
+    if (typeof v !== "boolean") {
+      return { ok: false, message: `Missing or invalid category flag: ${key}.` };
+    }
+    categories[key] = v;
+  }
+
+  let quietHours: QuietHours | null = null;
+  if (r.quiet_hours !== undefined && r.quiet_hours !== null) {
+    const q = r.quiet_hours as Record<string, unknown>;
+    const start = typeof q?.start === "string" ? q.start : "";
+    const end = typeof q?.end === "string" ? q.end : "";
+    if (!HHMM.test(start) || !HHMM.test(end)) {
+      return { ok: false, message: "Quiet hours must use HH:MM 24-hour times." };
+    }
+    quietHours = { start, end };
+  }
+
+  const timezone = typeof r.timezone === "string" ? r.timezone.trim() : "UTC";
+  if (timezone.length < 1 || timezone.length > 64) {
+    return { ok: false, message: "Timezone must be 1–64 characters." };
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+  } catch {
+    return { ok: false, message: "Timezone must be a valid IANA name (e.g. America/Toronto)." };
+  }
+
+  const pushEnabled = r.push_enabled === undefined ? true : r.push_enabled;
+  if (typeof pushEnabled !== "boolean") {
+    return { ok: false, message: "push_enabled must be a boolean." };
+  }
+
+  return { ok: true, value: { categories, quiet_hours: quietHours, timezone, push_enabled: pushEnabled } };
+}
+
+export function getNotificationPreferences(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<NotificationPreferences>("/v1/notifications/preferences", { ...opts, token });
+}
+
+/**
+ * PUT /v1/notifications/preferences — full replace guarded by If-Match.
+ * `ifMatchVersion` is the row version last read; `0` creates the row.
+ * A stale version makes the API return 409 conflict.
+ */
+export function putNotificationPreferences(
+  token: string,
+  prefs: NotificationPreferencesPut,
+  ifMatchVersion: number,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  return apiFetch<NotificationPreferences>("/v1/notifications/preferences", {
+    ...opts,
+    token,
+    method: "PUT",
+    body: prefs,
+    ifMatch: ifMatchVersion,
+  });
+}
+
+export function registerNotificationDevice(token: string, deviceToken: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<DeviceToken>("/v1/notifications/devices", {
+    ...opts,
+    token,
+    method: "POST",
+    body: { platform: "web" as DevicePlatform, token: deviceToken },
+  });
+}
+
+export function revokeNotificationDevice(token: string, deviceToken: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<DeviceToken>(`/v1/notifications/devices/${encodeURIComponent(deviceToken)}`, { ...opts, token, method: "DELETE" });
+}
+
+export function getNotificationFeed(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<NotificationFeed>("/v1/notifications", { ...opts, token });
 }

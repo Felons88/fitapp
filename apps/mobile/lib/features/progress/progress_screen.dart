@@ -16,6 +16,9 @@ import '../history/history_service.dart';
 import '../library/catalog_service.dart';
 import '../nutrition/nutrition_screen.dart';
 import '../nutrition/nutrition_service.dart';
+import '../social/social_screen.dart';
+import '../social/social_service.dart';
+import 'achievements_screen.dart';
 import 'progress_service.dart';
 
 /// Bundle of everything the screen loads in one go.
@@ -39,6 +42,7 @@ class ProgressScreen extends StatefulWidget {
     this.catalog,
     this.history,
     this.nutrition,
+    this.social,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -46,6 +50,9 @@ class ProgressScreen extends StatefulWidget {
   final CatalogService? catalog;
   final HistoryService? history;
   final NutritionService? nutrition;
+
+  /// Feeds the pushed Social route; null in bare test shells.
+  final SocialService? social;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -124,6 +131,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
             HistoryScreen(service: service, catalog: widget.catalog)));
   }
 
+  // Social and the full-screen achievements grid ride the same pushed-route
+  // pattern as Nutrition/History — the five-tab cap leaves no room for them.
+  void _openSocial() {
+    final service = widget.social;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => SocialScreen(service: service)));
+  }
+
+  void _openAchievements() {
+    final service = widget.service;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AchievementsScreen(service: service)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -174,7 +197,31 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
               ),
           ]),
-          if (widget.nutrition != null || widget.history != null)
+          if (widget.social != null || widget.service != null)
+            Row(children: [
+              if (widget.social != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.group_outlined,
+                    label: 'Social',
+                    onTap: _openSocial,
+                  ),
+                ),
+              if (widget.social != null && widget.service != null)
+                const SizedBox(width: Rs.s3),
+              if (widget.service != null)
+                Expanded(
+                  child: _NavCard(
+                    icon: Icons.emoji_events_outlined,
+                    label: 'Achievements',
+                    onTap: _openAchievements,
+                  ),
+                ),
+            ]),
+          if (widget.nutrition != null ||
+              widget.history != null ||
+              widget.social != null ||
+              widget.service != null)
             const SizedBox(height: Rs.s4),
           _StreakSection(streak: data.streak),
           const SizedBox(height: Rs.s4),

@@ -120,6 +120,23 @@ class RepSenseApi implements ApiTransport {
     return res.body;
   }
 
+  /// Full-replace convenience for optimistic-concurrency resources (e.g.
+  /// `PUT /v1/notifications/preferences`): supplies an `Idempotency-Key` when
+  /// the caller didn't, passes a caller-supplied `If-Match` through `headers`,
+  /// and throws a typed [ApiError] on any non-2xx — a 409 surfaces the
+  /// server's `current` on [ApiError.conflictCurrent] for the reload-latest
+  /// path.
+  Future<Map<String, dynamic>> putJson(
+    String path,
+    Map<String, dynamic> body, {
+    Map<String, String> headers = const {},
+  }) async {
+    final merged = {'Idempotency-Key': newUuid(), ...headers};
+    final res = await _send('PUT', path, body, merged);
+    if (!res.ok) throw ApiError.fromProblem(res.status, res.body);
+    return res.body;
+  }
+
   /// Refresh-before-expiry via [AuthClient.validAccessToken], send, then on
   /// 401 refresh once and retry once. A persistent 401 returns the response
   /// (transport seam) so the engine halts `auth_denied`; [getJson]/[postJson]

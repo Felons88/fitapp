@@ -16,6 +16,8 @@ import '../features/offline/sync.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/progress/progress_service.dart';
+import '../features/settings/settings_service.dart';
+import '../features/social/social_service.dart';
 import '../features/train/presentation/train_screen.dart';
 
 /// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
@@ -44,6 +46,8 @@ GoRouter buildRouter({
   final history = api == null ? null : HistoryService(api);
   final progress = api == null ? null : ProgressService(api);
   final nutrition = api == null ? null : NutritionService(api);
+  final social = api == null ? null : SocialService(api);
+  final notifyPrefs = api == null ? null : NotificationPrefsService(api);
 
   return GoRouter(
       initialLocation: '/home',
@@ -61,8 +65,8 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
       ],
