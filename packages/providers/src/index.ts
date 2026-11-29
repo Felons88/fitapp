@@ -146,3 +146,26 @@ export class SandboxFoodPhoto implements FoodPhotoProvider {
     return { items: [] as { name: string; confidence: number }[], estimateOnly: true as const, sandbox: true as const };
   }
 }
+
+/** F02: realtime voice coach session. Server mints an ephemeral session token so the
+ * provider key never reaches the client; the client opens a realtime channel itself.
+ * Sandbox until OpenAI/OpenRouter realtime credentials land in orchestrator/blockers.json. */
+export interface VoiceSessionProvider {
+  status(): ProviderStatus;
+  createSession(input: { userId: string; entitlement: 'free' | 'pro' | 'elite'; workoutContext?: Record<string, unknown> }): Promise<{
+    sessionId: string;
+    clientToken: string | null;  // null in sandbox — no real session can be created
+    expiresAt: string;
+    model: string;
+    sandbox: boolean;
+  }>;
+}
+export class SandboxVoiceSession implements VoiceSessionProvider {
+  readonly created: string[] = [];
+  status() { return SB('openai-realtime'); }
+  async createSession(i: { userId: string; entitlement: 'free' | 'pro' | 'elite' }) {
+    if (i.entitlement === 'free') throw new Error('voice coach requires pro or elite entitlement');
+    this.created.push(i.userId);
+    return { sessionId: `snd-${randomUUID()}`, clientToken: null, expiresAt: new Date(Date.now() + 10 * 60e3).toISOString(), model: 'sandbox-none', sandbox: true };
+  }
+}

@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
-import { ConfirmSet, CreateWorkout, PatchWorkout, parseEnv, remaining, DEFAULT_MONTHLY_LIMITS, buildOpenApi, providerConfigured } from './index.js';
+import { ConfirmSet, CreateWorkout, PatchWorkout, parseEnv, remaining, DEFAULT_MONTHLY_LIMITS, buildOpenApi, providerConfigured, validateToolCall } from './index.js';
 
 const id = '3f2b8c1e-6d1a-4a63-9a1e-0b6d3d2f4c11';
 const t = '2026-01-01T00:00:00Z';
@@ -40,5 +41,22 @@ describe('openapi', () => {
     expect(s).toContain('Idempotency-Key');
     expect(s).toContain('If-Match');
     expect(Object.keys(doc.paths ?? {})).toContain('/v1/workouts/{id}/sets');
+  });
+});
+
+describe('AI tool contracts (F02/F09)', () => {
+  it('valid write tool call parses and requires confirmation', () => {
+    const r = validateToolCall({ tool: 'log_set', args: { exercise_id: randomUUID(), set_index: 0, reps: 10, weight: 60, unit: 'kg', rpe: 7 } });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.requiresConfirmation).toBe(true);
+  });
+  it('read tools never require confirmation', () => {
+    const r = validateToolCall({ tool: 'read_history', args: {} });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.requiresConfirmation).toBe(false);
+  });
+  it('malformed write args are rejected with field errors', () => {
+    const r = validateToolCall({ tool: 'log_set', args: { reps: 'lots' } });
+    expect(r.ok).toBe(false);
   });
 });

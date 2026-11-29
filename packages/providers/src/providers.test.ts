@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OpenFoodFactsLookup, SandboxBilling, SandboxEmail, SandboxFoodPhoto, SandboxLlm, SandboxPush, SandboxStorage, SandboxWearable } from './index.js';
+import { OpenFoodFactsLookup, SandboxBilling, SandboxEmail, SandboxFoodPhoto, SandboxLlm, SandboxPush, SandboxStorage, SandboxVoiceSession, SandboxWearable } from './index.js';
 
 describe('sandbox provider adapters', () => {
   it('every adapter is labeled sandbox with a disclosure note', () => {
@@ -80,5 +80,16 @@ describe('SandboxFoodPhoto (F31)', () => {
     expect(r.items).toEqual([]);
     expect(r.sandbox).toBe(true);
     await expect(p.analyze('')).rejects.toThrow();
+  });
+});
+
+describe('SandboxVoiceSession (F02)', () => {
+  it('is labeled sandbox, denies free tier, never mints a real token', async () => {
+    const v = new SandboxVoiceSession();
+    expect(v.status().adapter).toBe('sandbox');
+    const s = await v.createSession({ userId: 'u1', entitlement: 'pro' });
+    expect(s.clientToken).toBeNull();
+    expect(s.sandbox).toBe(true);
+    await expect(v.createSession({ userId: 'u1', entitlement: 'free' })).rejects.toThrow(/pro or elite/);
   });
 });
