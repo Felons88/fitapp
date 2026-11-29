@@ -1,25 +1,30 @@
 {
   "updated": "2026-11-28",
-  "commit": "83ab73f",
+  "commit": "67c6a46",
   "in_progress": [],
   "test_commands": {
-    "db": "supabase db reset && supabase test db  (pgTAP FIRST, then api vitest \u00e2\u20ac\u201d shared dev DB)",
-    "api": "pnpm --filter @repsense/api test (maxWorkers=3, hookTimeout 60s set in vitest.config.ts)",
+    "db": "supabase db reset && supabase test db",
+    "api": "pnpm --filter @repsense/api test",
     "worker": "pnpm --filter @repsense/worker test",
+    "domain": "pnpm --filter @repsense/domain test",
+    "providers": "pnpm --filter @repsense/providers test",
+    "contracts": "pnpm --filter @repsense/contracts test",
+    "web": "pnpm --filter web test && pnpm --filter web build",
     "mobile": "cd apps/mobile && flutter analyze && flutter test",
-    "web": "pnpm --filter @repsense/web test && pnpm --filter @repsense/web build",
-    "orchestrator": "cd tools/orchestrator && node --test"
+    "orchestrator": "cd tools/orchestrator && node --test",
+    "validator": "node tools/orchestrator/validate.mjs",
+    "openapi": "pnpm openapi"
   },
   "conventions": "new route: contracts zod .strict().openapi + routes-*.ts registerX(ctx) + app.ts two lines; new table: enable+force RLS, owner policy, touch_row/protect_owner, (owner_id,client_operation_id) unique; verify BEFORE ledger evidence",
   "next_actions": [
-    "F15 equipment-recognition sandbox iface",
-    "F28 video-review sandbox + metadata table",
-    "F04 live CV pipeline wiring (needs camera plugin + device)",
-    "mobile journal screen (F45 UI)",
-    "mobile memory screen (F10 UI)",
-    "web app dashboard extension (calendar/reports)",
-    "deep-link notification payload handlers",
-    "G0 independent verification wave",
+    "mobile muscle-anatomy screen (F14 UI)",
+    "equipment scan UI (F15, manual-confirm path)",
+    "video review UI (F28 queued-state)",
+    "voice coach UI shell (F02, gated on sandbox session)",
+    "F04 live camera pipeline (camera plugin + pose estimator wiring)",
+    "F45 AI summary when LLM creds land",
+    "G0 verification wave",
+    "screenshot design audit",
     "final audit sweep"
   ],
   "known_debt": [
