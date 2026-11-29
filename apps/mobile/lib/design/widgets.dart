@@ -43,6 +43,51 @@ class RsLogo extends StatelessWidget {
       ]);
 }
 
+/// Centered spinner shown while a feature service is in flight. Real loading
+/// state — never a fake skeleton.
+class RsLoading extends StatelessWidget {
+  const RsLoading({super.key, this.label = 'Loading'});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Semantics(
+          label: label,
+          child: const Padding(
+            padding: EdgeInsets.all(Rs.s6),
+            child: CircularProgressIndicator(color: Rs.lime),
+          ),
+        ),
+      );
+}
+
+/// Failed-load state: the surfaced message plus a retry action that meets the
+/// 48dp target via the themed FilledButton.
+class RsErrorView extends StatelessWidget {
+  const RsErrorView({super.key, required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Rs.s4),
+          child: RsCard(
+            semanticLabel: 'Failed to load. $message',
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.cloud_off_outlined, color: Rs.danger, size: 30),
+              const SizedBox(height: Rs.s2),
+              Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Rs.textSecondary)),
+              const SizedBox(height: Rs.s4),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
 /// Honest state for capabilities that are not yet available; never a dead button.
 class RsUnavailable extends StatelessWidget {
   const RsUnavailable({super.key, required this.icon, required this.title, required this.subtitle});

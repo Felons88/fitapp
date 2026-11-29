@@ -2,35 +2,50 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../core/api/repsense_api.dart';
 import '../core/auth/auth.dart';
 import '../design/theme.dart';
-import '../design/tokens.dart';
-import '../design/widgets.dart';
 import '../features/auth/auth_flow.dart';
+import '../features/history/history_service.dart';
 import '../features/home/home_screen.dart';
+import '../features/library/catalog_service.dart';
+import '../features/library/library_screen.dart';
+import '../features/nutrition/nutrition_service.dart';
 import '../features/offline/pending_workout.dart';
 import '../features/offline/sync.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/progress/progress_screen.dart';
+import '../features/progress/progress_service.dart';
 import '../features/train/presentation/train_screen.dart';
 
-/// Canonical bottom navigation (design/01-system.md): Home, Train, Explore, Progress, Profile.
+/// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
+/// Progress, Profile. The design's third tab is "Explore" — here it is the
+/// exercise Library (the actual browsable catalog); Nutrition and History
+/// don't get tabs of their own (five-tab cap) and are pushed as routes from
+/// the Progress tab instead — see ProgressScreen.
 const _tabs = [
   (path: '/home', label: 'Home', icon: Icons.home_outlined, selected: Icons.home),
   (path: '/train', label: 'Train', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center),
-  (path: '/explore', label: 'Explore', icon: Icons.explore_outlined, selected: Icons.explore),
+  (path: '/library', label: 'Library', icon: Icons.menu_book_outlined, selected: Icons.menu_book),
   (path: '/progress', label: 'Progress', icon: Icons.bar_chart_outlined, selected: Icons.bar_chart),
   (path: '/profile', label: 'Profile', icon: Icons.person_outline, selected: Icons.person),
 ];
-
-Widget _soon(String title, IconData icon) => SafeArea(
-      child: Center(child: Padding(padding: const EdgeInsets.all(Rs.s6), child: RsUnavailable(icon: icon, title: title, subtitle: 'This area is not implemented yet.'))),
-    );
 
 GoRouter buildRouter({
   PendingWorkoutJournal? pendingWorkouts,
   SyncEngine? syncEngine,
   AuthClient? auth,
-}) => GoRouter(
+  RepSenseApi? api,
+}) {
+  // Typed per-feature services over the shared API client. Null when no api is
+  // wired (bare widget-test shells); each screen renders an honest
+  // "not connected" state instead of fake data.
+  final catalog = api == null ? null : CatalogService(api);
+  final history = api == null ? null : HistoryService(api);
+  final progress = api == null ? null : ProgressService(api);
+  final nutrition = api == null ? null : NutritionService(api);
+
+  return GoRouter(
       initialLocation: '/home',
       routes: [
         StatefulShellRoute.indexedStack(
@@ -45,13 +60,14 @@ GoRouter buildRouter({
           branches: [
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (c, s) => _soon('Explore', Icons.explore))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => _soon('Progress', Icons.bar_chart))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth))]),
           ],
         ),
       ],
     );
+}
 
 /// App root. When [auth] is provided, the whole UI gates on [AuthClient.changes]:
 /// signed out → the auth flow (Welcome → sign in/register/recovery); signed in
@@ -63,11 +79,16 @@ class RepSenseApp extends StatefulWidget {
     this.auth,
     this.pendingWorkouts,
     this.syncEngine,
+    this.api,
   });
 
   final AuthClient? auth;
   final PendingWorkoutJournal? pendingWorkouts;
   final SyncEngine? syncEngine;
+
+  /// Shared API client feeding the Library/Progress/Nutrition/History
+  /// feature services. Optional so bare test shells still mount.
+  final RepSenseApi? api;
 
   @override
   State<RepSenseApp> createState() => _RepSenseAppState();
@@ -78,6 +99,7 @@ class _RepSenseAppState extends State<RepSenseApp> {
     pendingWorkouts: widget.pendingWorkouts,
     syncEngine: widget.syncEngine,
     auth: widget.auth,
+    api: widget.api,
   );
   StreamSubscription<AuthState>? _sub;
 

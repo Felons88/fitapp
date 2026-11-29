@@ -91,7 +91,20 @@ class RepSenseApi implements ApiTransport {
     Map<String, dynamic> body,
     Map<String, String> headers,
   ) =>
-      _send(path, body, headers);
+      _send('POST', path, body, headers);
+
+  /// Read-side convenience (additive alongside [postJson]): sends a GET with
+  /// the same auth/refresh-once policy and throws a typed [ApiError] on any
+  /// non-2xx. The `{data, version, request_id}` envelope is returned whole —
+  /// feature services unwrap `data`.
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, String> headers = const {},
+  }) async {
+    final res = await _send('GET', path, null, headers);
+    if (!res.ok) throw ApiError.fromProblem(res.status, res.body);
+    return res.body;
+  }
 
   /// Convenience for feature code outside the journal: supplies an
   /// `Idempotency-Key` when the caller didn't, then throws a typed [ApiError]
@@ -102,18 +115,19 @@ class RepSenseApi implements ApiTransport {
     Map<String, String> headers = const {},
   }) async {
     final merged = {'Idempotency-Key': newUuid(), ...headers};
-    final res = await _send(path, body, merged);
+    final res = await _send('POST', path, body, merged);
     if (!res.ok) throw ApiError.fromProblem(res.status, res.body);
     return res.body;
   }
 
   /// Refresh-before-expiry via [AuthClient.validAccessToken], send, then on
   /// 401 refresh once and retry once. A persistent 401 returns the response
-  /// (transport seam) so the engine halts `auth_denied`; [postJson] turns it
-  /// into a typed [ApiError] — either way it fails clearly.
+  /// (transport seam) so the engine halts `auth_denied`; [getJson]/[postJson]
+  /// turn it into a typed [ApiError] — either way it fails clearly.
   Future<ApiResponse> _send(
+    String method,
     String path,
-    Map<String, dynamic> body,
+    Map<String, dynamic>? body,
     Map<String, String> headers,
   ) async {
     String token;
@@ -122,35 +136,37 @@ class RepSenseApi implements ApiTransport {
     } on AuthException catch (e) {
       return ApiResponse(401, {'code': e.code, 'message': e.message});
     }
-    var res = await _attempt(path, body, headers, token);
+    var res = await _attempt(method, path, body, headers, token);
     if (res.status == 401) {
       try {
         await _auth.refresh();
       } on AuthException catch (e) {
         return ApiResponse(401, {'code': e.code, 'message': e.message});
       }
-      res = await _attempt(path, body, headers, _auth.session!.accessToken);
+      res =
+          await _attempt(method, path, body, headers, _auth.session!.accessToken);
     }
     return res;
   }
 
   Future<ApiResponse> _attempt(
+    String method,
     String path,
-    Map<String, dynamic> body,
+    Map<String, dynamic>? body,
     Map<String, String> headers,
     String token,
   ) async {
     final http = _http ??= _clientFactory();
     HttpClientRequest req;
     try {
-      req = await http.openUrl('POST', Uri.parse('$baseUrl$path'));
+      req = await http.openUrl(method, Uri.parse('$baseUrl$path'));
     } on SocketException catch (e) {
       throw TransportException('cannot reach API at $baseUrl: ${e.message}');
     }
     req.headers.set(HttpHeaders.contentTypeHeader, ContentType.json.value);
     req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
     headers.forEach(req.headers.set);
-    req.write(jsonEncode(body));
+    if (body != null) req.write(jsonEncode(body));
     HttpClientResponse res;
     try {
       res = await req.close().timeout(requestTimeout);

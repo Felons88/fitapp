@@ -1,0 +1,503 @@
+/// Progress tab — streak grid (`/v1/streak`), personal records and weekly
+/// volume (`/v1/progress`), achievements (`/v1/achievements`).
+///
+/// Nav note: the design caps the shell at five tabs (design/01-system.md), so
+/// Nutrition and Workout history are pushed as full-screen routes from the
+/// cards at the top of this tab instead of becoming tab #6/#7.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../../core/api/repsense_api.dart';
+import '../../design/tokens.dart';
+import '../../design/widgets.dart';
+import '../history/history_screen.dart';
+import '../history/history_service.dart';
+import '../library/catalog_service.dart';
+import '../nutrition/nutrition_screen.dart';
+import '../nutrition/nutrition_service.dart';
+import 'progress_service.dart';
+
+/// Bundle of everything the screen loads in one go.
+class _ProgressBundle {
+  const _ProgressBundle({
+    required this.streak,
+    required this.progress,
+    required this.achievements,
+    required this.exerciseNames,
+  });
+  final StreakData streak;
+  final ProgressData progress;
+  final AchievementsData achievements;
+  final Map<String, String> exerciseNames;
+}
+
+class ProgressScreen extends StatefulWidget {
+  const ProgressScreen({
+    super.key,
+    this.service,
+    this.catalog,
+    this.history,
+    this.nutrition,
+  });
+
+  /// Null only when no [RepSenseApi] was wired; renders "not connected".
+  final ProgressService? service;
+  final CatalogService? catalog;
+  final HistoryService? history;
+  final NutritionService? nutrition;
+
+  @override
+  State<ProgressScreen> createState() => _ProgressScreenState();
+}
+
+class _ProgressScreenState extends State<ProgressScreen> {
+  _ProgressBundle? _data;
+  String? _error;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final service = widget.service;
+    if (service == null) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        service.fetchStreak(),
+        service.fetchProgress(),
+        service.fetchAchievements(),
+      ]);
+      var names = const <String, String>{};
+      final catalog = widget.catalog;
+      if (catalog != null) {
+        try {
+          names = {for (final e in await catalog.fetchExercises()) e.id: e.name};
+        } catch (_) {
+          // Exercise names are cosmetic for records — fall back to ids.
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _data = _ProgressBundle(
+          streak: results[0] as StreakData,
+          progress: results[1] as ProgressData,
+          achievements: results[2] as AchievementsData,
+          exerciseNames: names,
+        );
+        _loading = false;
+      });
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  void _openNutrition() {
+    final service = widget.nutrition;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => NutritionScreen(service: service)));
+  }
+
+  void _openHistory() {
+    final service = widget.history;
+    if (service == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) =>
+            HistoryScreen(service: service, catalog: widget.catalog)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.service == null) {
+      return const SafeArea(
+        child: Center(
+          child: RsUnavailable(
+            icon: Icons.cloud_off_outlined,
+            title: 'Progress not connected',
+            subtitle: 'No API client is configured for this session.',
+          ),
+        ),
+      );
+    }
+    if (_loading && _data == null) {
+      return const SafeArea(child: RsLoading(label: 'Loading progress'));
+    }
+    if (_error != null && _data == null) {
+      return SafeArea(child: RsErrorView(message: _error!, onRetry: _load));
+    }
+    final data = _data;
+    if (data == null) return const SizedBox.shrink();
+
+    return SafeArea(
+      child: RefreshIndicator(
+        color: Rs.lime,
+        onRefresh: _load,
+        child: ListView(padding: const EdgeInsets.all(Rs.s4), children: [
+          const Text('Progress',
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+          const SizedBox(height: Rs.s4),
+          Row(children: [
+            if (widget.nutrition != null)
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.restaurant,
+                  label: 'Nutrition',
+                  onTap: _openNutrition,
+                ),
+              ),
+            if (widget.nutrition != null && widget.history != null)
+              const SizedBox(width: Rs.s3),
+            if (widget.history != null)
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.history,
+                  label: 'History',
+                  onTap: _openHistory,
+                ),
+              ),
+          ]),
+          if (widget.nutrition != null || widget.history != null)
+            const SizedBox(height: Rs.s4),
+          _StreakSection(streak: data.streak),
+          const SizedBox(height: Rs.s4),
+          _VolumeSection(weeklyVolume: data.progress.weeklyVolume),
+          const SizedBox(height: Rs.s4),
+          _RecordsSection(
+              records: data.progress.records, names: data.exerciseNames),
+          const SizedBox(height: Rs.s4),
+          _AchievementsSection(data: data.achievements),
+          const SizedBox(height: Rs.s6),
+        ]),
+      ),
+    );
+  }
+}
+
+class _NavCard extends StatelessWidget {
+  const _NavCard({required this.icon, required this.label, this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => RsCard(
+        semanticLabel: 'Open $label',
+        onTap: onTap,
+        child: Row(children: [
+          Icon(icon, color: Rs.lime),
+          const SizedBox(width: Rs.s2),
+          Expanded(
+            child: Text(label,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+          const Icon(Icons.chevron_right, color: Rs.textSecondary),
+        ]),
+      );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: Rs.s2),
+        child: Text(text,
+            style:
+                const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      );
+}
+
+/// 12-week grid: lime = target met, hollow lime border = current week still
+/// in progress, dim = excused, plain surface = missed.
+class _StreakSection extends StatelessWidget {
+  const _StreakSection({required this.streak});
+  final StreakData streak;
+
+  @override
+  Widget build(BuildContext context) {
+    final weeks = streak.weeks;
+    return RsCard(
+      semanticLabel:
+          'Consistency streak: ${streak.streakWeeks} weeks in a row',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.local_fire_department, color: Rs.lime),
+          const SizedBox(width: Rs.s2),
+          Text('${streak.streakWeeks}-week streak',
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: Rs.s3),
+        if (weeks.isEmpty)
+          const Text('Complete a workout to start your streak.',
+              style: TextStyle(color: Rs.textSecondary))
+        else
+          Wrap(
+            spacing: Rs.s2,
+            runSpacing: Rs.s2,
+            children: [
+              for (final (i, w) in weeks.indexed)
+                Semantics(
+                  label:
+                      'Week of ${w.weekStart}: ${w.completedDays} of ${w.target} days${w.excused ? ', excused' : ''}',
+                  child: _WeekCell(week: w, isCurrent: i == 0),
+                ),
+            ],
+          ),
+        const SizedBox(height: Rs.s2),
+        const Text('Last 12 weeks • newest first',
+            style: TextStyle(color: Rs.textSecondary, fontSize: 11)),
+      ]),
+    );
+  }
+}
+
+class _WeekCell extends StatelessWidget {
+  const _WeekCell({required this.week, required this.isCurrent});
+  final WeekSummary week;
+  final bool isCurrent;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fill;
+    final Color border;
+    if (week.excused) {
+      fill = Rs.surface;
+      border = Rs.outline;
+    } else if (week.met) {
+      fill = Rs.lime;
+      border = Rs.lime;
+    } else if (isCurrent) {
+      fill = Rs.surface;
+      border = Rs.lime; // in progress — not a streak breaker
+    } else {
+      fill = Rs.surface;
+      border = Rs.outline;
+    }
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(Rs.rSm),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        '${week.completedDays}',
+        style: TextStyle(
+          color: week.met ? Rs.onLime : Rs.text,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// Weekly volume bar chart drawn by hand — no chart dependency.
+class _VolumeSection extends StatelessWidget {
+  const _VolumeSection({required this.weeklyVolume});
+  final List<WeeklyVolume> weeklyVolume;
+
+  @override
+  Widget build(BuildContext context) {
+    final bars = weeklyVolume.toList()
+      ..sort((a, b) => a.weekStart.compareTo(b.weekStart));
+    final total = bars.fold<double>(0, (s, w) => s + w.volumeKg);
+    return RsCard(
+      semanticLabel:
+          'Weekly volume chart, ${bars.length} weeks, ${_fmt(total)} kg total',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const _SectionTitle('Weekly volume'),
+        if (bars.isEmpty || total <= 0)
+          const Text('Log sets to see weekly volume.',
+              style: TextStyle(color: Rs.textSecondary))
+        else
+          SizedBox(
+            height: 140,
+            child: CustomPaint(
+              painter: _VolumeBarsPainter(bars),
+              child: const SizedBox.expand(),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  static String _fmt(double v) =>
+      v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(0);
+}
+
+class _VolumeBarsPainter extends CustomPainter {
+  _VolumeBarsPainter(this.weeks);
+  final List<WeeklyVolume> weeks;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final maxV = weeks.fold<double>(
+        0, (m, w) => w.volumeKg > m ? w.volumeKg : m);
+    if (maxV <= 0) return;
+    const gap = 6.0;
+    final barW =
+        (size.width - gap * (weeks.length - 1)) / weeks.length;
+    final barPaint = Paint()..color = Rs.lime;
+    final emptyPaint = Paint()..color = Rs.surface;
+    const r = Radius.circular(4);
+    for (var i = 0; i < weeks.length; i++) {
+      final w = weeks[i];
+      final x = i * (barW + gap);
+      final h = w.volumeKg <= 0 ? 4.0 : (w.volumeKg / maxV) * size.height;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, size.height - h, barW, h), r),
+        w.volumeKg <= 0 ? emptyPaint : barPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_VolumeBarsPainter old) => old.weeks != weeks;
+}
+
+class _RecordsSection extends StatelessWidget {
+  const _RecordsSection({required this.records, required this.names});
+  final List<PersonalRecord> records;
+  final Map<String, String> names;
+
+  @override
+  Widget build(BuildContext context) {
+    return RsCard(
+      semanticLabel: 'Personal records',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const _SectionTitle('Records'),
+        if (records.isEmpty)
+          const Text(
+              'No records yet — your best sets appear here after a completed workout.',
+              style: TextStyle(color: Rs.textSecondary))
+        else
+          for (final r in records)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Rs.s3),
+              child: Row(children: [
+                const Icon(Icons.emoji_events_outlined,
+                    color: Rs.lime, size: 20),
+                const SizedBox(width: Rs.s2),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_name(r),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700)),
+                        Text(
+                          _date(r.achievedAt),
+                          style: const TextStyle(
+                              color: Rs.textSecondary, fontSize: 12),
+                        ),
+                      ]),
+                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('${_fmt(r.bestWeightKg)} kg',
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800)),
+                  if (r.bestE1rmKg != null)
+                    Text('e1RM ${_fmt(r.bestE1rmKg!)} kg',
+                        style: const TextStyle(
+                            color: Rs.lime, fontSize: 12)),
+                ]),
+              ]),
+            ),
+      ]),
+    );
+  }
+
+  String _name(PersonalRecord r) =>
+      names[r.exerciseId] ??
+      'Exercise ${r.exerciseId.length > 8 ? r.exerciseId.substring(0, 8) : r.exerciseId}';
+
+  String _date(DateTime? dt) =>
+      dt == null ? '' : fmtDateTime(dt).split(',').take(2).join(',');
+
+  String _fmt(double v) =>
+      v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
+}
+
+class _AchievementsSection extends StatelessWidget {
+  const _AchievementsSection({required this.data});
+  final AchievementsData data;
+
+  @override
+  Widget build(BuildContext context) {
+    return RsCard(
+      semanticLabel:
+          'Achievements: ${data.earned.length} of ${data.available.length} earned',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _SectionTitle(
+            'Achievements (${data.earned.length}/${data.available.length})'),
+        if (data.available.isEmpty)
+          const Text('No achievements published yet.',
+              style: TextStyle(color: Rs.textSecondary))
+        else
+          Wrap(spacing: Rs.s2, runSpacing: Rs.s2, children: [
+            for (final a in data.available)
+              _Badge(achievement: a, earnedAt: data.earned[a.code]),
+          ]),
+      ]),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.achievement, required this.earnedAt});
+  final Achievement achievement;
+  final DateTime? earnedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final earned = earnedAt != null;
+    return Semantics(
+      label:
+          '${achievement.name}, ${earned ? 'earned' : 'locked'}. ${achievement.description}',
+      child: Opacity(
+        opacity: earned ? 1 : 0.55,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 88, minHeight: 88),
+          padding: const EdgeInsets.all(Rs.s3),
+          decoration: BoxDecoration(
+            color: Rs.surfaceLow,
+            borderRadius: BorderRadius.circular(Rs.rMd),
+            border:
+                Border.all(color: earned ? Rs.lime : Rs.outline),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(earned ? Icons.emoji_events : Icons.lock_outline,
+                color: earned ? Rs.lime : Rs.textSecondary),
+            const SizedBox(height: Rs.s1),
+            Text(achievement.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11)),
+          ]),
+        ),
+      ),
+    );
+  }
+}

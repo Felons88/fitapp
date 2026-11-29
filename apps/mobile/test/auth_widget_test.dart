@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No plan yet'), findsOneWidget);
-    for (final l in ['Home', 'Train', 'Explore', 'Progress', 'Profile']) {
+    for (final l in ['Home', 'Train', 'Library', 'Progress', 'Profile']) {
       expect(find.text(l), findsWidgets);
     }
     final login = http.sent.single;

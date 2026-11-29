@@ -42,6 +42,7 @@ Future<void> main() async {
     auth: auth,
     pendingWorkouts: PendingWorkoutJournal(journal),
     syncEngine: engine,
+    api: api,
   ));
 
   // Catch-up pass for anything journaled before the last shutdown.

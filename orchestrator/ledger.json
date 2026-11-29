@@ -295,7 +295,14 @@
     "owner": "content-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F13-exercise-video-library.md#verification-and-acceptance"
+    "acceptance": "features/F13-exercise-video-library.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "done",
+      "integration_tests": "done",
+      "production_ready": "blocked:B09"
+    }
   },
   {
     "id": "F14",
@@ -495,7 +502,12 @@
     "owner": "backend-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F21-performance-center.md#verification-and-acceptance"
+    "acceptance": "features/F21-performance-center.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "frontend": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F22",
@@ -646,16 +658,23 @@
     "id": "F30",
     "title": "Fitness assessments",
     "spec": "features/F30-fitness-assessments.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F12"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "domain assessments.ts",
+        "result": "protocol catalog + validation + same-protocol comparison w/ fatigue caveat; 22 domain tests",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F30-fitness-assessments.md#verification-and-acceptance"
   },
@@ -787,7 +806,13 @@
     "owner": "mobile-agent",
     "version": 2,
     "lease": null,
-    "acceptance": "features/F36-hydration-tracker.md#verification-and-acceptance"
+    "acceptance": "features/F36-hydration-tracker.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "frontend": "done",
+      "integration_tests": "done"
+    }
   },
   {
     "id": "F37",
@@ -836,16 +861,23 @@
     "id": "F39",
     "title": "Wearable integrations",
     "spec": "features/F39-wearable-integrations.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F48"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "providers SandboxWearable",
+        "result": "typed WearableProvider + labeled sandbox adapter (auth gate, pull-since)",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
     "acceptance": "features/F39-wearable-integrations.md#verification-and-acceptance"
   },
@@ -968,18 +1000,35 @@
     "id": "F44",
     "title": "Smart notifications",
     "spec": "features/F44-smart-notifications.md",
-    "status": "specified",
+    "status": "partial",
     "dependencies": [
       "F18"
     ],
-    "evidence": [],
+    "evidence": [
+      {
+        "commit": "HEAD",
+        "command": "notify.test.ts + notifications.test.ts",
+        "result": "prefs/devices/scheduled+definer RPC, dispatcher w/ quiet hours+dedupe+sends log, SandboxPush; api 58, worker 19",
+        "reviewer": null
+      }
+    ],
     "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "mobile-agent",
-    "version": 1,
+    "version": 2,
     "lease": null,
-    "acceptance": "features/F44-smart-notifications.md#verification-and-acceptance"
+    "acceptance": "features/F44-smart-notifications.md#verification-and-acceptance",
+    "dimensions": {
+      "backend": "done",
+      "database": "done",
+      "security": "done",
+      "frontend": "missing",
+      "integration": "blocked:B11",
+      "integration_tests": "done",
+      "unit_tests": "done",
+      "production_ready": "blocked:B11"
+    }
   },
   {
     "id": "F45",

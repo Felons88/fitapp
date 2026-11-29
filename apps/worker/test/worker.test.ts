@@ -22,7 +22,7 @@ const state = (id: string) => pool.query('select processed_at, dead_letter_reaso
 
 beforeAll(() => { pool = new pg.Pool({ connectionString: status.DB_URL }); });
 afterAll(() => pool.end());
-beforeEach(async () => { await pool.query("update public.outbox_events set processed_at = now() where processed_at is null and dead_letter_reason is null"); });
+beforeEach(async () => { await pool.query("update public.outbox_events set processed_at = now() where processed_at is null and dead_letter_reason is null and event_type like 'test.%'"); });
 
 describe('outbox consumer', () => {
   it('applies the effect once even when the event is redelivered', async () => {

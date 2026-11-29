@@ -15,6 +15,7 @@ import { registerHealthRoutes } from './routes-health.js';
 import { registerInsightRoutes } from './routes-insights.js';
 import { registerSocialRoutes } from './routes-social.js';
 import { registerTrainingRoutes } from './routes-training.js';
+import { registerNotifyRoutes } from './routes-notify.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
 export type AppDeps = { pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number };
@@ -145,6 +146,7 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
   registerInsightRoutes(ctx);
   registerSocialRoutes(ctx);
   registerTrainingRoutes(ctx);
+  registerNotifyRoutes(ctx);
 
   return app;
 }

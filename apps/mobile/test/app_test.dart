@@ -64,7 +64,7 @@ void main() {
     testWidgets('canonical five-tab navigation and Home empty state', (tester) async {
       await tester.pumpWidget(const RepSenseApp());
       await tester.pumpAndSettle();
-      for (final l in ['Home', 'Train', 'Explore', 'Progress', 'Profile']) {
+      for (final l in ['Home', 'Train', 'Library', 'Progress', 'Profile']) {
         expect(find.text(l), findsWidgets);
       }
       expect(find.text('No plan yet'), findsOneWidget);
