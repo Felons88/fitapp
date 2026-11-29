@@ -154,10 +154,90 @@ class _VoiceCoachScreenState extends State<VoiceCoachScreen> {
                           label: const Text('Push to talk'),
                         ),
                       ),
+                    // F09: the tool-call gate is live even while the voice
+                    // provider is sandboxed — preview a coach mutation and
+                    // see the server's verdict (valid + requires
+                    // confirmation) verbatim. Execution stays gated on the
+                    // real session.
+                    const SizedBox(height: Rs.s4),
+                    _ToolCallCard(service: service),
                   ],
                 ],
               ),
       ),
+    );
+  }
+}
+
+/// F09 tool-call preview: builds a `log_set` coach call, sends it to
+/// `POST /v1/voice/validate-tool` and renders the verdict verbatim — write
+/// tools always report `requires_confirmation`, which is the gate the real
+/// voice flow must pass before mutating anything.
+class _ToolCallCard extends StatefulWidget {
+  const _ToolCallCard({required this.service});
+
+  final VoiceService service;
+
+  @override
+  State<_ToolCallCard> createState() => _ToolCallCardState();
+}
+
+class _ToolCallCardState extends State<_ToolCallCard> {
+  final _exercise = TextEditingController();
+  final _reps = TextEditingController();
+  ToolValidation? _verdict;
+  String? _error;
+
+  Future<void> _validate() async {
+    final reps = int.tryParse(_reps.text.trim());
+    final ex = _exercise.text.trim();
+    try {
+      final v = await widget.service.validateToolCall({
+        'tool': 'log_set',
+        'args': {
+          'exercise_id': ex,
+          'set_index': 0,
+          'reps': ?reps,
+          'unit': 'kg',
+        },
+      });
+      if (mounted) setState(() { _verdict = v; _error = null; });
+    } on ApiError catch (e) {
+      if (mounted) setState(() { _error = '${e.status}: ${e.message}'; _verdict = null; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RsCard(
+      semanticLabel: 'Coach tool-call preview, log_set validation',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Tool-call preview (log_set)',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const SizedBox(height: Rs.s2),
+        TextField(
+          controller: _exercise,
+          decoration: const InputDecoration(labelText: 'exercise_id (uuid)'),
+        ),
+        TextField(
+          controller: _reps,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'reps'),
+        ),
+        const SizedBox(height: Rs.s2),
+        TextButton(onPressed: _validate, child: const Text('Validate call')),
+        if (_verdict != null)
+          Text(
+            _verdict!.valid
+                ? 'valid — confirmation ${_verdict!.requiresConfirmation ? 'required' : 'not required'}'
+                : 'invalid call',
+            style: TextStyle(
+                fontSize: 12,
+                color: _verdict!.valid ? Rs.lime : Rs.danger),
+          ),
+        if (_error != null)
+          Text(_error!, style: const TextStyle(color: Rs.danger, fontSize: 12)),
+      ]),
     );
   }
 }

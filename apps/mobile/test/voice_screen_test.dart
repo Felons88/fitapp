@@ -129,6 +129,10 @@ void main() {
           '${wire.method} ${wire.uri.path}' == 'POST /v1/voice/session') {
         return _Reply(sessionStatus, sessionStatus == 200 ? _envelope(sessionBody) : sessionBody);
       }
+      if (wire.uri.host == 'fake.api.test' &&
+          '${wire.method} ${wire.uri.path}' == 'POST /v1/voice/validate-tool') {
+        return _Reply(200, _envelope({'valid': true, 'requires_confirmation': true}));
+      }
       return const _Reply(404, {'code': 'not_found', 'message': 'nope'});
     });
     auth = AuthClient(
@@ -203,5 +207,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Session live'), findsOneWidget);
     expect(find.text('Push to talk'), findsOneWidget);
+  });
+
+
+  testWidgets('F09 tool-call preview posts log_set and renders the verdict',
+      (tester) async {
+    await pumpVoice(tester);
+    await tester.tap(find.text('Start session'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(TextField).first);
+    await tester.enterText(find.byType(TextField).first,
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+    await tester.enterText(find.byType(TextField).last, '5');
+    await tester.tap(find.text('Validate call'));
+    await tester.pumpAndSettle();
+    final wire = http.sent.firstWhere(
+        (w) => '${w.method} ${w.uri.path}' == 'POST /v1/voice/validate-tool');
+    final body = wire.body as Map<String, dynamic>;
+    expect(body['tool'], 'log_set');
+    expect(body['args']['reps'], 5);
+    expect(find.textContaining('confirmation required'), findsOneWidget);
   });
 }

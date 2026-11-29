@@ -251,7 +251,7 @@
     "acceptance": "features/F09-voice-controlled-workout-logging.md#verification-and-acceptance",
     "dimensions": {
       "backend": "partial",
-      "frontend": "missing",
+      "frontend": "partial",
       "unit_tests": "done",
       "integration": "blocked:B01",
       "production_ready": "blocked:B01"
