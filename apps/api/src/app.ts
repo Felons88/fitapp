@@ -9,6 +9,7 @@ import type { Verifier } from './auth.js';
 import { withUser } from './db.js';
 import { HttpError, fromPg } from './errors.js';
 import { registerExtraRoutes } from './routes-extra.js';
+import { registerPlanRoutes } from './routes-plans.js';
 import { claimKey, hashRequest, storeResponse } from './idempotency.js';
 
 export type AppDeps = { pool: Pool; verify: Verifier; logLevel?: string; rateLimitMax?: number };
@@ -83,9 +84,9 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
     const body = parse(CreateWorkout, req.body);
     const out = await mutate(req, async (c, userId) => {
       const { rows } = await c.query(
-        `insert into public.workout_sessions (id, owner_id, title, started_at, client_operation_id)
-         values ($1,$2,$3,$4,$5) returning *`,
-        [body.id, userId, body.title, body.started_at, idemKey(req)],
+        `insert into public.workout_sessions (id, owner_id, title, started_at, client_operation_id, plan_day_id)
+         values ($1,$2,$3,$4,$5,$6) returning *`,
+        [body.id, userId, body.title, body.started_at, idemKey(req), body.plan_day_id ?? null],
       );
       const w = workoutOut(rows[0]);
       return { status: 201, body: wrap(req, w, w.version) };
@@ -127,7 +128,9 @@ export function buildApp({ pool, verify, logLevel = 'info', rateLimitMax = 300 }
     return reply.status(out.status).send(out.body);
   });
 
-  registerExtraRoutes({ app, pool, authenticate, recentAuthAgeSeconds, mutate, wrap, idemKey, parse });
+  const ctx = { app, pool, authenticate, recentAuthAgeSeconds, mutate, wrap, idemKey, parse };
+  registerExtraRoutes(ctx);
+  registerPlanRoutes(ctx);
 
   return app;
 }
