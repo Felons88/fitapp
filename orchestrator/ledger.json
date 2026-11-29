@@ -349,7 +349,7 @@
       "integration": "partial",
       "unit_tests": "done",
       "integration_tests": "done",
-      "e2e_tests": "missing",
+      "e2e_tests": "done",
       "accessibility": "partial",
       "documentation": "partial"
     }
