@@ -2,7 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../design/tokens.dart';
 import '../../../design/widgets.dart';
-import '../../offline/journal.dart' show newUuid;
+import '../../offline/journal.dart'
+    show Journal, JournalOp, OpStatus, newUuid;
 import '../../offline/pending_workout.dart';
 import '../../offline/sync.dart';
 import '../domain/rest_timer.dart';
@@ -17,8 +18,10 @@ import 'coach_suggestion_card.dart';
 /// set is journaled durably BEFORE any network call via
 /// [PendingWorkoutJournal.enqueueConfirmedEntry], then [syncEngine] drains it
 /// FIFO — an offline confirm survives app death and replays exactly once
-/// (`Idempotency-Key` dedupe). Without a journal (widget tests) the editor
-/// runs in-memory only.
+/// (`Idempotency-Key` dedupe). The banner under the header reports the
+/// journal's real state (queued ops, a blocked or failed drain, server-won
+/// conflicts) — never a connectivity guess. Without a journal (widget tests)
+/// the editor runs in-memory only.
 class TrainScreen extends StatefulWidget {
   const TrainScreen({
     super.key,
@@ -56,6 +59,64 @@ class _TrainScreenState extends State<TrainScreen> {
   Timer? _tick;
   RestAdvice? _restAdvice;
   bool _restLoading = false;
+
+  /// F20 banner state — all derived from the journal/engine, never a
+  /// connectivity probe. [Journal] listeners keep the pending/conflict
+  /// counts live even when a drain is started elsewhere (sign-in catch-up);
+  /// [_lastDrain]/[_drainError] only track drains this screen initiated.
+  DrainResult? _lastDrain;
+  Object? _drainError;
+  bool _draining = false;
+
+  Journal? get _journal => widget.pendingWorkouts?.journal;
+
+  List<JournalOp> get _pendingOps => _journal?.pending ?? const [];
+
+  int get _conflictCount =>
+      _journal?.ops.where((o) => o.status == OpStatus.failedConflict).length ??
+      0;
+
+  @override
+  void initState() {
+    super.initState();
+    _journal?.addListener(_onJournalChanged);
+  }
+
+  @override
+  void didUpdateWidget(TrainScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pendingWorkouts?.journal != _journal) {
+      oldWidget.pendingWorkouts?.journal.removeListener(_onJournalChanged);
+      _journal?.addListener(_onJournalChanged);
+    }
+  }
+
+  void _onJournalChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Drains the journal and records the outcome for the banner. Guarded
+  /// against re-entry — concurrent drains would replay the same ops.
+  Future<void> _drain() async {
+    final engine = widget.syncEngine;
+    if (engine == null || _draining) return;
+    setState(() => _draining = true);
+    try {
+      final result = await engine.drain();
+      if (!mounted) return;
+      setState(() {
+        _lastDrain = result;
+        _drainError = null;
+        _draining = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _drainError = e;
+        _draining = false;
+      });
+    }
+  }
 
   Future<void> _askRest() async {
     final svc = widget.restCoach;
@@ -106,8 +167,7 @@ class _TrainScreenState extends State<TrainScreen> {
       entry: _draft.sets[i],
       unit: _draft.unit,
     );
-    final engine = widget.syncEngine;
-    if (engine != null) unawaited(engine.drain());
+    unawaited(_drain());
   }
 
   double get _step => _draft.unit == WeightUnit.lb ? 5 : 2.5;
@@ -126,16 +186,68 @@ class _TrainScreenState extends State<TrainScreen> {
   }
 
   @override
-  void dispose() { _tick?.cancel(); super.dispose(); }
+  void dispose() {
+    _journal?.removeListener(_onJournalChanged);
+    _tick?.cancel();
+    super.dispose();
+  }
 
   String _fmt(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  /// F20 — the honest sync banner. Returns null when the journal has nothing
+  /// to report: queued ops, a drain this screen saw blocked/fail, a recorded
+  /// send error on a pending op, or server-won conflicts all surface.
+  Widget? _syncBanner() {
+    final pending = _pendingOps;
+    final conflicts = _conflictCount;
+    // Blocked/failed drain outcomes only matter while ops remain queued —
+    // once pending empties (drained here or elsewhere) they're stale.
+    final blocked = _lastDrain != null &&
+        !_lastDrain!.fullyDrained &&
+        pending.isNotEmpty;
+    final drainFailed = _drainError != null && pending.isNotEmpty;
+    if (pending.isEmpty && conflicts == 0 && !drainFailed) {
+      return null;
+    }
+    final authBlocked = blocked && _lastDrain?.blockerReason == 'auth_denied';
+    final stalled = pending.any((o) => o.lastError != null);
+    final n = pending.length;
+    final lines = <String>[
+      if (_draining)
+        'Syncing $n pending ${n == 1 ? 'change' : 'changes'}…'
+      else if (n > 0)
+        '$n ${n == 1 ? 'change' : 'changes'} waiting to sync',
+      if (authBlocked)
+        'Sign in to send them.'
+      else if (drainFailed)
+        'Last sync failed — try again.'
+      else if (blocked)
+        'Sync paused — could not reach the server.'
+      else if (stalled && !_draining)
+        'Last attempt failed — retrying automatically.',
+      if (conflicts > 0)
+        '$conflicts ${conflicts == 1 ? 'change was' : 'changes were'} '
+            'replaced by newer server versions.',
+    ];
+    return _SyncBanner(
+      lines: lines,
+      draining: _draining,
+      canRetry: n > 0 && widget.syncEngine != null && !_draining,
+      onRetry: _drain,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final pct = (_draft.progress * 100).round();
+    final banner = _syncBanner();
     return SafeArea(
       child: ListView(padding: const EdgeInsets.all(Rs.s4), children: [
         const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [RsLogo()]),
+        if (banner != null) ...[
+          const SizedBox(height: Rs.s3),
+          banner,
+        ],
         const SizedBox(height: Rs.s4),
         const Text('WORKOUT', style: TextStyle(color: Rs.textSecondary, fontSize: 12, letterSpacing: 1)),
         const Text('Upper Body Strength', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
@@ -283,6 +395,58 @@ class _SetRow extends StatelessWidget {
             icon: Icon(entry.confirmed ? Icons.check_circle : Icons.radio_button_unchecked, color: entry.confirmed ? Rs.lime : Rs.textSecondary, size: 28),
           ),
         ),
+      ]),
+    );
+  }
+}
+
+/// F20 offline banner — renders only journal/engine truth passed in by the
+/// screen: queued ops, drain outcome and server-won conflicts. No fake
+/// connectivity detection.
+class _SyncBanner extends StatelessWidget {
+  const _SyncBanner({
+    required this.lines,
+    required this.draining,
+    required this.canRetry,
+    required this.onRetry,
+  });
+
+  final List<String> lines;
+  final bool draining;
+  final bool canRetry;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return RsCard(
+      semanticLabel: 'Sync status: ${lines.join(' ')}',
+      child: Row(children: [
+        Icon(
+          draining ? Icons.sync : Icons.cloud_off_outlined,
+          color: Rs.lime,
+          size: 22,
+        ),
+        const SizedBox(width: Rs.s3),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final line in lines)
+              Text(line,
+                  style: const TextStyle(
+                      color: Rs.textSecondary, fontSize: 13)),
+          ]),
+        ),
+        if (canRetry)
+          Semantics(
+            label: 'Sync now',
+            button: true,
+            child: FilledButton.tonal(
+              onPressed: onRetry,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(Rs.minTarget, Rs.minTarget),
+              ),
+              child: const Text('Sync now'),
+            ),
+          ),
       ]),
     );
   }

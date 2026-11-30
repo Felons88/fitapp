@@ -5,6 +5,11 @@
 /// Writes are `POST /v1/nutrition/entries` and `/v1/hydration/entries` with
 /// contract-shaped bodies; each write triggers a refetch so the totals shown
 /// are always server truth.
+///
+/// F33: the targets card reads `GET /v1/nutrition/targets` and its editor
+/// posts the `NutritionInput` contract to `POST /v1/nutrition/targets` — the
+/// server computes the macros (it never accepts them as input), so the
+/// sheet collects the profile inputs and the card shows the server result.
 library;
 
 import 'package:flutter/material.dart';
@@ -27,6 +32,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
   DateTime _date = DateTime.now();
   NutritionDay? _day;
   HydrationDay? _hydration;
+  NutritionTargets? _targets;
+  bool _targetsFailed = false;
   String? _error;
   bool _loading = false;
   bool _posting = false;
@@ -55,10 +62,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
         // the whole day view.
         hydration = null;
       }
+      NutritionTargets? targets;
+      var targetsFailed = false;
+      try {
+        targets = await widget.service.fetchTargets();
+      } catch (_) {
+        // Same bonus rule as hydration — but we keep the failure explicit so
+        // the card says "unavailable" instead of "no targets".
+        targetsFailed = true;
+      }
       if (!mounted) return;
       setState(() {
         _day = day;
         _hydration = hydration;
+        _targets = targets;
+        _targetsFailed = targetsFailed;
         _loading = false;
       });
     } on ApiError catch (e) {
@@ -131,6 +149,27 @@ class _NutritionScreenState extends State<NutritionScreen> {
     if (added == true && mounted) await _load();
   }
 
+  Future<void> _openTargets() async {
+    final saved = await showModalBottomSheet<NutritionTargets>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Rs.surfaceLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Rs.rLg)),
+      ),
+      builder: (_) => _TargetsSheet(
+        service: widget.service,
+        expectedVersion: _targets?.version,
+      ),
+    );
+    if (saved == null || !mounted) return;
+    await _load();
+    if (!mounted) return;
+    _toast(saved.isEstimate
+        ? 'Targets updated — ${saved.kcal ?? '—'} kcal/day'
+        : (saved.reason ?? 'No estimate — see a professional for targets.'));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -176,6 +215,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
         hydration: _hydration,
         posting: _posting,
         onAddWater: _addWater,
+      ),
+      const SizedBox(height: Rs.s4),
+      _TargetsCard(
+        targets: _targets,
+        loadFailed: _targetsFailed,
+        onEdit: _openTargets,
       ),
       const SizedBox(height: Rs.s4),
       const Text('Food log',
@@ -543,6 +588,327 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// F33 — the server-computed nutrition targets with an entry point to the
+/// editor. Every state is honest: `estimate` shows the computed macros,
+/// `refer_professional` says guidance is needed, absent says "not set", and
+/// a failed read says "unavailable" (the editor still opens — the POST is
+/// independent of the GET).
+class _TargetsCard extends StatelessWidget {
+  const _TargetsCard({
+    required this.targets,
+    required this.loadFailed,
+    required this.onEdit,
+  });
+
+  final NutritionTargets? targets;
+  final bool loadFailed;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = targets;
+    final buttonLabel = t == null ? 'Set targets' : 'Edit targets';
+    return RsCard(
+      semanticLabel: 'Nutrition targets',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.track_changes_outlined, color: Rs.lime, size: 20),
+          const SizedBox(width: Rs.s2),
+          const Expanded(
+            child: Text('Daily targets',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          Semantics(
+            label: buttonLabel,
+            button: true,
+            child: FilledButton.tonal(
+              onPressed: onEdit,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(Rs.minTarget, Rs.minTarget),
+              ),
+              child: Text(buttonLabel),
+            ),
+          ),
+        ]),
+        const SizedBox(height: Rs.s2),
+        if (loadFailed)
+          const Text('Targets unavailable right now — you can still update them.',
+              style: TextStyle(color: Rs.textSecondary, fontSize: 13))
+        else if (t == null)
+          const Text(
+              'No targets computed yet — tell us about you and the server estimates them.',
+              style: TextStyle(color: Rs.textSecondary, fontSize: 13))
+        else if (t.isEstimate) ...[
+          _TargetLine(label: 'Calories', value: '${t.kcal} kcal'),
+          if (t.proteinG != null)
+            _TargetLine(label: 'Protein', value: '${t.proteinG} g'),
+          if (t.carbsG != null)
+            _TargetLine(label: 'Carbs', value: '${t.carbsG} g'),
+          if (t.fatG != null)
+            _TargetLine(label: 'Fat', value: '${t.fatG} g'),
+          const SizedBox(height: Rs.s1),
+          Text(
+            'Estimated${t.method == null ? '' : ' (${t.method})'} — individual needs vary.',
+            style: const TextStyle(color: Rs.textSecondary, fontSize: 12),
+          ),
+        ] else
+          const Text(
+              'No estimate — your details point to professional guidance. A doctor or registered dietitian should set these.',
+              style: TextStyle(color: Rs.textSecondary, fontSize: 13)),
+      ]),
+    );
+  }
+}
+
+class _TargetLine extends StatelessWidget {
+  const _TargetLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 1),
+        child: Row(children: [
+          Expanded(
+            child:
+                Text(label, style: const TextStyle(color: Rs.textSecondary)),
+          ),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ]),
+      );
+}
+
+/// F33 edit sheet — collects the `NutritionInput` contract fields and posts
+/// them; the macros are computed server-side and come back in the response.
+/// Ranges match the contract so obviously-invalid input is caught locally.
+class _TargetsSheet extends StatefulWidget {
+  const _TargetsSheet({required this.service, this.expectedVersion});
+
+  final NutritionService service;
+
+  /// Version from `GET /v1/nutrition/targets`, sent as `If-Match` when known.
+  final int? expectedVersion;
+
+  @override
+  State<_TargetsSheet> createState() => _TargetsSheetState();
+}
+
+class _TargetsSheetState extends State<_TargetsSheet> {
+  final _age = TextEditingController();
+  final _weight = TextEditingController();
+  final _height = TextEditingController();
+  String? _sex;
+  String _activity = 'moderate';
+  String _goal = 'maintain';
+  bool _pregnantOrNursing = false;
+  bool _medicalRestriction = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _age.dispose();
+    _weight.dispose();
+    _height.dispose();
+    super.dispose();
+  }
+
+  void _fail(String message) => setState(() => _error = message);
+
+  Future<void> _save() async {
+    final age = int.tryParse(_age.text.trim());
+    if (age == null || age < 13 || age > 110) {
+      return _fail('Age must be a whole number between 13 and 110.');
+    }
+    final sex = _sex;
+    if (sex == null) return _fail('Choose a sex for the estimate.');
+    final weight = double.tryParse(_weight.text.trim());
+    if (weight == null || weight < 30 || weight > 400) {
+      return _fail('Weight must be between 30 and 400 kg.');
+    }
+    final height = double.tryParse(_height.text.trim());
+    if (height == null || height < 120 || height > 250) {
+      return _fail('Height must be between 120 and 250 cm.');
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.service.saveTargets(
+        age: age,
+        sex: sex,
+        weightKg: weight,
+        heightCm: height,
+        activity: _activity,
+        goal: _goal,
+        pregnantOrNursing: _pregnantOrNursing,
+        medicalRestriction: _medicalRestriction,
+        expectedVersion: widget.expectedVersion,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(result);
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = e.toString();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Rs.s5, Rs.s5, Rs.s5, Rs.s5 + bottom),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Edit nutrition targets',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: Rs.s2),
+          const Text(
+            'Targets are estimated on the server (Mifflin-St Jeor) from your details — the API does not accept hand-entered macros.',
+            style: TextStyle(color: Rs.textSecondary, fontSize: 12),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Rs.s4),
+          Row(children: [
+            Expanded(
+              child: Semantics(
+                label: 'Age in years',
+                textField: true,
+                child: TextField(
+                  controller: _age,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Age'),
+                ),
+              ),
+            ),
+            const SizedBox(width: Rs.s3),
+            Expanded(
+              child: Semantics(
+                label: 'Weight in kilograms',
+                textField: true,
+                child: TextField(
+                  controller: _weight,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Weight kg'),
+                ),
+              ),
+            ),
+            const SizedBox(width: Rs.s3),
+            Expanded(
+              child: Semantics(
+                label: 'Height in centimetres',
+                textField: true,
+                child: TextField(
+                  controller: _height,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Height cm'),
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(height: Rs.s3),
+          Semantics(
+            label: 'Sex used by the estimate',
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                // Sex is required by the contract but starts unchosen —
+                // _save() reports the honest "choose a sex" error.
+                emptySelectionAllowed: true,
+                segments: const [
+                  ButtonSegment(value: 'female', label: Text('Female')),
+                  ButtonSegment(value: 'male', label: Text('Male')),
+                ],
+                selected: {?_sex},
+                onSelectionChanged: (s) => setState(() => _sex = s.first),
+              ),
+            ),
+          ),
+          const SizedBox(height: Rs.s3),
+          Semantics(
+            label: 'Activity level',
+            child: DropdownButtonFormField<String>(
+              initialValue: _activity,
+              decoration: const InputDecoration(labelText: 'Activity'),
+              items: const [
+                DropdownMenuItem(
+                    value: 'sedentary', child: Text('Sedentary')),
+                DropdownMenuItem(
+                    value: 'light', child: Text('Light activity')),
+                DropdownMenuItem(
+                    value: 'moderate', child: Text('Moderate activity')),
+                DropdownMenuItem(value: 'active', child: Text('Active')),
+              ],
+              onChanged: (v) =>
+                  setState(() => _activity = v ?? _activity),
+            ),
+          ),
+          const SizedBox(height: Rs.s3),
+          Semantics(
+            label: 'Goal',
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'maintain', label: Text('Maintain')),
+                  ButtonSegment(value: 'lose', label: Text('Lose')),
+                  ButtonSegment(value: 'gain', label: Text('Gain')),
+                ],
+                selected: {_goal},
+                onSelectionChanged: (s) => setState(() => _goal = s.first),
+              ),
+            ),
+          ),
+          CheckboxListTile(
+            title: const Text('Pregnant or nursing'),
+            value: _pregnantOrNursing,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            onChanged: (v) =>
+                setState(() => _pregnantOrNursing = v ?? false),
+          ),
+          CheckboxListTile(
+            title: const Text('Medical condition or dietary restriction'),
+            value: _medicalRestriction,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            onChanged: (v) =>
+                setState(() => _medicalRestriction = v ?? false),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Rs.s2),
+              child: Text(_error!, style: const TextStyle(color: Rs.danger)),
+            ),
+          const SizedBox(height: Rs.s4),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Saving…' : 'Save targets'),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }

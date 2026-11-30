@@ -266,10 +266,16 @@ void main() {
   late RepSenseApi api;
   var failApi = false;
   var emptyData = false;
+  // F33 — mirrors the server: POST computes+stores a row; GET returns it
+  // (404 `not_found` until the first save).
+  Map<String, dynamic>? targetsRow;
+  var targetsVersion = 0;
 
   setUp(() async {
     failApi = false;
     emptyData = false;
+    targetsRow = null;
+    targetsVersion = 0;
     http = _FakeHttpClient((wire) {
       if (wire.uri.path == '/auth/v1/token') return _Reply(200, _tokenBody());
       if (wire.uri.host == 'fake.api.test') {
@@ -277,7 +283,77 @@ void main() {
           return const _Reply(
               500, {'code': 'boom', 'message': 'API exploded'});
         }
-        return switch ('${wire.method} ${wire.uri.path}') {
+        final key = '${wire.method} ${wire.uri.path}';
+        if (key == 'GET /v1/nutrition/targets') {
+          final row = targetsRow;
+          if (row == null) {
+            return const _Reply(404, {
+              'code': 'not_found',
+              'message': 'No targets computed yet',
+            });
+          }
+          return _Reply(200, {
+            'data': row,
+            'version': targetsVersion,
+            'request_id': 'req-test',
+          });
+        }
+        if (key == 'POST /v1/nutrition/targets') {
+          // Same referral rules as the domain engine: minors, pregnancy /
+          // nursing and medical restrictions get no numbers.
+          final b = wire.body;
+          final age = (b['age'] as num?)?.toInt() ?? 0;
+          String? reason;
+          if (age < 18) {
+            reason =
+                'RepSense provides nutrition estimates for adults only. Please speak with a doctor or registered dietitian.';
+          } else if (b['pregnantOrNursing'] == true) {
+            reason =
+                'Nutrition needs change during pregnancy and nursing. Please follow guidance from your healthcare provider.';
+          } else if (b['medicalRestriction'] == true) {
+            reason =
+                'With a medical condition or dietary restriction, targets should come from your healthcare provider or a registered dietitian.';
+          }
+          targetsVersion++;
+          if (reason != null) {
+            targetsRow = {
+              'status': 'refer_professional',
+              'kcal': null,
+              'protein_g': null,
+              'fat_g': null,
+              'carbs_g': null,
+              'bmr': null,
+              'tdee': null,
+              'method': null,
+            };
+            return _Reply(200,
+                _envelope({'status': 'refer_professional', 'reason': reason}));
+          }
+          targetsRow = {
+            'status': 'estimate',
+            'kcal': 2400,
+            'protein_g': 150,
+            'fat_g': 72,
+            'carbs_g': 280,
+            'bmr': 1650,
+            'tdee': 2550,
+            'method': 'mifflin-st-jeor',
+          };
+          return _Reply(200, _envelope({
+            'status': 'estimate',
+            'kcal': 2400,
+            'proteinG': 150,
+            'fatG': 72,
+            'carbsG': 280,
+            'bmr': 1650,
+            'tdee': 2550,
+            'method': 'mifflin-st-jeor',
+            'notes': [
+              'Estimate based on the Mifflin-St Jeor equation; individual needs vary.'
+            ],
+          }));
+        }
+        return switch (key) {
           'GET /v1/exercises' =>
             _Reply(200, _envelope(emptyData ? const [] : _exercises)),
           'GET /v1/workouts' =>
@@ -535,6 +611,152 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Oats'), findsOneWidget);
+    });
+
+    // ---------- F33 targets editor ----------
+
+    Map<String, dynamic> estimateRow() => {
+          'status': 'estimate',
+          'kcal': 2500,
+          'protein_g': 160,
+          'fat_g': 75,
+          'carbs_g': 290,
+          'bmr': 1700,
+          'tdee': 2600,
+          'method': 'mifflin-st-jeor',
+        };
+
+    testWidgets('targets card shows the server-computed macros',
+        (tester) async {
+      targetsRow = estimateRow();
+      targetsVersion = 3;
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Daily targets'));
+      expect(find.text('Edit targets'), findsOneWidget);
+      expect(find.text('2500 kcal'), findsOneWidget);
+      expect(find.text('160 g'), findsOneWidget);
+      expect(find.text('290 g'), findsOneWidget);
+      expect(find.text('75 g'), findsOneWidget);
+      expect(find.textContaining('mifflin-st-jeor'), findsOneWidget);
+      expect(countWires('GET /v1/nutrition/targets'), 1);
+    });
+
+    testWidgets('no targets yet renders an honest empty state',
+        (tester) async {
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Set targets'));
+      expect(find.textContaining('No targets computed yet'), findsOneWidget);
+    });
+
+    testWidgets(
+        'edit sheet posts the NutritionInput contract with If-Match, then reloads',
+        (tester) async {
+      targetsRow = estimateRow();
+      targetsVersion = 3;
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Edit targets'));
+      await tester.tap(find.text('Edit targets'));
+      await tester.pumpAndSettle();
+
+      // Sheet field order: age, weight kg, height cm.
+      await tester.enterText(find.byType(TextField).at(0), '30');
+      await tester.enterText(find.byType(TextField).at(1), '80');
+      await tester.enterText(find.byType(TextField).at(2), '180');
+      await tester.tap(find.text('Male'));
+      await tester.pump();
+      await tester.tap(find.text('Save targets'));
+      await tester.pumpAndSettle();
+
+      final post = http.sent.lastWhere(
+          (w) => w.method == 'POST' && w.uri.path == '/v1/nutrition/targets');
+      expect(post.body['age'], 30);
+      expect(post.body['sex'], 'male');
+      expect(post.body['weightKg'], 80);
+      expect(post.body['heightCm'], 180);
+      expect(post.body['activity'], 'moderate');
+      expect(post.body['goal'], 'maintain');
+      expect(post.body['pregnantOrNursing'], false);
+      expect(post.body['medicalRestriction'], false);
+      expect(post.headers['if-match'], '"3"');
+      expect(post.headers['idempotency-key'], isNotNull);
+
+      // Server truth refetched; card now shows the new computed numbers.
+      expect(countWires('GET /v1/nutrition/targets'),
+          greaterThanOrEqualTo(2));
+      await tester.ensureVisible(find.text('2400 kcal'));
+      expect(find.text('2400 kcal'), findsOneWidget);
+    });
+
+    testWidgets('first-time setup posts without an If-Match header',
+        (tester) async {
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Set targets'));
+      await tester.tap(find.text('Set targets'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).at(0), '34');
+      await tester.enterText(find.byType(TextField).at(1), '70');
+      await tester.enterText(find.byType(TextField).at(2), '165');
+      await tester.tap(find.text('Female'));
+      await tester.pump();
+      await tester.tap(find.text('Lose'));
+      await tester.pump();
+      await tester.tap(find.text('Save targets'));
+      await tester.pumpAndSettle();
+
+      final post = http.sent.lastWhere(
+          (w) => w.method == 'POST' && w.uri.path == '/v1/nutrition/targets');
+      expect(post.body['sex'], 'female');
+      expect(post.body['goal'], 'lose');
+      expect(post.headers['if-match'], isNull);
+    });
+
+    testWidgets('invalid input is caught locally — no request sent',
+        (tester) async {
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Set targets'));
+      await tester.tap(find.text('Set targets'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save targets'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('between 13 and 110'), findsOneWidget);
+      expect(countWires('POST /v1/nutrition/targets'), 0);
+    });
+
+    testWidgets('referral result surfaces the server reason, not fake numbers',
+        (tester) async {
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Set targets'));
+      await tester.tap(find.text('Set targets'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).at(0), '16');
+      await tester.enterText(find.byType(TextField).at(1), '60');
+      await tester.enterText(find.byType(TextField).at(2), '170');
+      await tester.tap(find.text('Female'));
+      await tester.pump();
+      await tester.tap(find.text('Save targets'));
+      await tester.pumpAndSettle();
+
+      final post = http.sent.lastWhere(
+          (w) => w.method == 'POST' && w.uri.path == '/v1/nutrition/targets');
+      expect(post.body['age'], 16);
+      // Reason surfaced via snackbar; refetched card shows referral status.
+      expect(find.textContaining('estimates for adults only'), findsOneWidget);
+      await tester.ensureVisible(find.textContaining('professional guidance'));
     });
   });
 

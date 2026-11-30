@@ -245,6 +245,17 @@ class Journal {
     return null;
   }
 
+  /// Listeners invoked after every persisted state change (enqueue, failed
+  /// attempt, ack, conflict). UI surfaces — e.g. the F20 offline banner —
+  /// subscribe here so pending/conflict counts stay honest when a drain is
+  /// initiated elsewhere (app shell sign-in catch-up) instead of polling.
+  final List<void Function()> _listeners = [];
+
+  void addListener(void Function() listener) => _listeners.add(listener);
+
+  void removeListener(void Function() listener) =>
+      _listeners.remove(listener);
+
   /// Appends a new pending op and persists it before returning. This is the
   /// write-ahead point: after this Future completes, the mutation survives an
   /// app crash and will be replayed by the sync engine.
@@ -300,5 +311,12 @@ class Journal {
         'ops': [for (final op in _ops) op.toJson()],
       };
 
-  Future<void> _persist() => _store.save(toJson());
+  Future<void> _persist() async {
+    await _store.save(toJson());
+    // Notify only after the durable write — a listener that re-reads the
+    // journal then sees state at least as new as what was persisted.
+    for (final l in List<void Function()>.of(_listeners)) {
+      l();
+    }
+  }
 }

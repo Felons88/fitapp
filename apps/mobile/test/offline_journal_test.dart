@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsense_mobile/design/theme.dart';
 import 'package:repsense_mobile/features/offline/journal.dart';
 import 'package:repsense_mobile/features/offline/pending_workout.dart';
 import 'package:repsense_mobile/features/offline/sync.dart';
 import 'package:repsense_mobile/features/train/domain/workout_draft.dart';
+import 'package:repsense_mobile/features/train/presentation/train_screen.dart';
 
 /// Simulates process death mid-drain (an Error, not an Exception — the engine
 /// deliberately only retries transport Exceptions).
@@ -329,6 +332,112 @@ void main() {
       expect(op.status, OpStatus.failedConflict);
       expect(op.resolution, OpResolution.serverWins);
       expect(op.serverCurrent!['version'], 5);
+    });
+  });
+
+  group('journal listeners', () {
+    test('fire after every persisted change, not before', () async {
+      final j = await Journal.open(InMemoryJournalStore());
+      var calls = 0;
+      void listener() => calls++;
+      j.addListener(listener);
+
+      final op = await enqueueOp(j, 'watched');
+      expect(calls, 1);
+
+      await j.recordFailure(op, 'offline');
+      expect(calls, 2);
+      await j.markAcked(op);
+      expect(calls, 3);
+
+      j.removeListener(listener);
+      await enqueueOp(j, 'unwatched');
+      expect(calls, 3);
+    });
+  });
+
+  group('train sync banner (F20)', () {
+    Widget shell(Widget child) =>
+        MaterialApp(theme: buildTheme(), home: Scaffold(body: child));
+
+    testWidgets(
+        'queued op + blocked drain shows an honest banner; Sync now clears it',
+        (tester) async {
+      final j = await Journal.open(InMemoryJournalStore());
+      final t = FakeTransport()..networkFailures = 99;
+      final e = engine(j, t, maxAttempts: 1);
+      await tester.pumpWidget(shell(TrainScreen(
+          pendingWorkouts: PendingWorkoutJournal(j), syncEngine: e)));
+      await tester.pumpAndSettle();
+
+      // Nothing to report — no banner.
+      expect(find.textContaining('waiting to sync'), findsNothing);
+
+      await tester.tap(find.byTooltip('Confirm set 1'));
+      // Confirming also starts the periodic rest timer, so pumpAndSettle
+      // would never settle — a few timed pumps flush the drain instead.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+
+      // maxAttempts 1 → the drain blocked on attempts_exhausted; the op is
+      // still pending and the banner says so.
+      expect(find.text('1 change waiting to sync'), findsOneWidget);
+      expect(find.textContaining('Sync paused'), findsOneWidget);
+      expect(j.pending, hasLength(1));
+
+      t.networkFailures = 0;
+      await tester.tap(find.text('Sync now'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+
+      expect(j.pending, isEmpty);
+      expect(find.textContaining('waiting to sync'), findsNothing);
+      expect(find.textContaining('Sync paused'), findsNothing);
+    });
+
+    testWidgets(
+        'journal mutations made elsewhere still update the banner (listener)',
+        (tester) async {
+      final j = await Journal.open(InMemoryJournalStore());
+      final t = FakeTransport();
+      final e = engine(j, t);
+      await tester.pumpWidget(shell(TrainScreen(
+          pendingWorkouts: PendingWorkoutJournal(j), syncEngine: e)));
+      await tester.pumpAndSettle();
+
+      // A mutation journaled off-screen (e.g. another feature's write-ahead).
+      await j.enqueue(kind: 'edit', path: '/v1/x', payload: const {});
+      await tester.pump();
+      expect(find.text('1 change waiting to sync'), findsOneWidget);
+
+      // A drain started elsewhere (sign-in catch-up) clears it too.
+      await e.drain();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('waiting to sync'), findsNothing);
+    });
+
+    testWidgets('server-won conflicts are reported, not hidden',
+        (tester) async {
+      final j = await Journal.open(InMemoryJournalStore());
+      final t = FakeTransport();
+      final e = engine(j, t);
+      await tester.pumpWidget(shell(TrainScreen(
+          pendingWorkouts: PendingWorkoutJournal(j), syncEngine: e)));
+      await tester.pumpAndSettle();
+
+      final op = await j
+          .enqueue(kind: 'edit', path: '/v1/x', payload: const {'v': 1});
+      t.scripted[op.opId] =
+          const ApiResponse(409, {'current': {'version': 4}});
+      await e.drain();
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('replaced by newer server versions'),
+          findsOneWidget);
+      // A conflicted op is terminal — nothing is "waiting to sync".
+      expect(find.textContaining('waiting to sync'), findsNothing);
     });
   });
 }
