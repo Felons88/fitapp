@@ -1013,7 +1013,7 @@
     "lease": null,
     "acceptance": "features/F34-meal-planning-assistant.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "unit_tests": "done",
       "frontend": "done"
     }
