@@ -58,6 +58,12 @@ class _FakeRequest extends Fake implements HttpClientRequest {
   @override
   final HttpHeaders headers;
 
+  @override
+  bool followRedirects = true;
+
+  @override
+  int maxRedirects = 5;
+
   final _buffer = StringBuffer();
   final _Reply Function(_FakeRequest) _respond;
 
@@ -110,6 +116,9 @@ class _FakeHttpClient extends Fake implements HttpClient {
   Future<HttpClientRequest> postUrl(Uri url) => openUrl('POST', url);
 
   @override
+  Future<HttpClientRequest> getUrl(Uri url) => openUrl('GET', url);
+
+  @override
   void close({bool force = false}) {}
 }
 
@@ -136,6 +145,10 @@ void main() {
         '/auth/v1/token' => _Reply(200, tokenBody()),
         '/auth/v1/signup' => _Reply(200, tokenBody()),
         '/auth/v1/recover' => const _Reply(200, {}),
+        '/auth/v1/authorize' => const _Reply(400, {
+              'error_code': 'validation_failed',
+              'msg': 'Unsupported provider: provider is not enabled'
+            }),
         '/auth/v1/logout' => const _Reply(204, {}),
         _ => const _Reply(400, {'error_code': 'unexpected', 'msg': 'nope'}),
       };
@@ -189,8 +202,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No plan yet'), findsOneWidget);
-    for (final l in ['Home', 'Train', 'Library', 'Progress', 'Profile']) {
+    expect(find.text('Choose your workout'), findsOneWidget);
+    for (final l in ['Home', 'Train', 'Explore', 'Progress', 'Profile']) {
       expect(find.text(l), findsWidgets);
     }
     final login = http.sent.single;
@@ -205,16 +218,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create account'), findsWidgets);
 
-    await tester.enterText(find.byType(TextField).at(0), 'new@local.test');
-    await tester.enterText(find.byType(TextField).at(1), 'hunter22');
+    await tester.enterText(find.byType(TextField).at(0), 'James');
+    await tester.enterText(find.byType(TextField).at(1), 'new@local.test');
     await tester.enterText(find.byType(TextField).at(2), 'hunter22');
+    await tester.enterText(find.byType(TextField).at(3), 'hunter22');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No plan yet'), findsOneWidget);
+    expect(find.text('Choose your workout'), findsOneWidget);
     final signup = http.sent.single;
     expect(signup.uri.path, '/auth/v1/signup');
     expect(signup.body['email'], 'new@local.test');
+    expect(signup.body['data'], {'display_name': 'James'});
+  });
+
+  testWidgets('google button surfaces the verbatim provider-disabled error',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, 'Continue with Google'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Continue with Google'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    final authorize = http.sent.single;
+    expect(authorize.uri.path, '/auth/v1/authorize');
+    expect(authorize.uri.queryParameters['provider'], 'google');
+    expect(find.textContaining('provider is not enabled'), findsOneWidget);
   });
 
   testWidgets('recovery screen POSTs {email} to /auth/v1/recover', (tester) async {
@@ -244,7 +276,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'hunter22');
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
-    expect(find.text('No plan yet'), findsOneWidget);
+    expect(find.text('Choose your workout'), findsOneWidget);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();

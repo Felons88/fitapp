@@ -100,13 +100,62 @@ class AuthClient {
   /// `POST /signup`. When email confirmation is disabled (local Supabase
   /// default) GoTrue returns a session directly; otherwise we attempt an
   /// immediate password grant and surface the server error if it refuses.
-  Future<AuthSession> signUp(String email, String password) async {
-    final body =
-        await _post('/signup', {'email': email, 'password': password});
+  /// [displayName] is sent as user_metadata `display_name` (the profiles
+  /// table reads it on first upsert); omit to send no metadata.
+  Future<AuthSession> signUp(String email, String password,
+      {String? displayName}) async {
+    final body = await _post('/signup', {
+      'email': email,
+      'password': password,
+      if (displayName != null && displayName.isNotEmpty)
+        'data': {'display_name': displayName},
+    });
     if (body['access_token'] == null) {
       return signIn(email, password);
     }
     return _adopt(body);
+  }
+
+  /// `GET /authorize?provider=…` URL for an external OAuth flow. The
+  /// provider must be enabled server-side with real client credentials —
+  /// GoTrue answers 400 `provider is not enabled` otherwise, which callers
+  /// should surface verbatim rather than pretend a flow exists.
+  Uri oauthAuthorizeUrl(String provider, {required String redirectTo}) =>
+      Uri.parse('$baseUrl/authorize')
+          .replace(queryParameters: {'provider': provider, 'redirect_to': redirectTo});
+
+  /// Preflight for the OAuth button: GETs the authorize URL with redirects
+  /// off. Resolves when the provider is enabled (GoTrue answers with a
+  /// redirect to the provider); throws [AuthException] carrying the
+  /// server's verbatim message when it is not.
+  Future<void> checkOAuthProvider(String provider, {required String redirectTo}) async {
+    final uri = oauthAuthorizeUrl(provider, redirectTo: redirectTo);
+    final http = _clientFactory();
+    try {
+      final req = await http
+          .getUrl(uri)
+          .timeout(requestTimeout);
+      req.followRedirects = false;
+      final res = await req.close().timeout(requestTimeout);
+      if (res.statusCode >= 300 && res.statusCode < 400) return; // provider enabled
+      final text = await utf8.decodeStream(res).timeout(requestTimeout);
+      String? msg;
+      String? code;
+      try {
+        final j = jsonDecode(text) as Map<String, dynamic>;
+        msg = (j['msg'] ?? j['message'] ?? j['error_description']) as String?;
+        code = (j['error_code'] ?? j['code'] ?? j['error']) as String?;
+      } catch (_) {/* non-JSON body — generic below */}
+      throw AuthException(code ?? 'oauth_unavailable',
+          msg ?? 'OAuth provider returned status ${res.statusCode}',
+          status: res.statusCode);
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException('network_error', 'Cannot reach auth server: $e');
+    } finally {
+      http.close(force: true);
+    }
   }
 
   /// `POST /token?grant_type=password`.
