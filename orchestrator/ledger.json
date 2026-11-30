@@ -606,7 +606,7 @@
     "lease": null,
     "acceptance": "features/F20-offline-workout-mode.md#verification-and-acceptance",
     "dimensions": {
-      "frontend": "partial",
+      "frontend": "done",
       "backend": "done",
       "database": "done",
       "integration": "partial",
@@ -989,7 +989,7 @@
     "dimensions": {
       "backend": "done",
       "database": "done",
-      "frontend": "partial",
+      "frontend": "done",
       "unit_tests": "done",
       "integration_tests": "done"
     }
