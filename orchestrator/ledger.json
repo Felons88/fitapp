@@ -369,7 +369,7 @@
       }
     ],
     "blockers": [
-      "not verified: pgTAP + api catalog tests"
+      "licensed exercise video stills blocked:B07"
     ],
     "attempts": 0,
     "gate": "G1",
@@ -382,7 +382,7 @@
       "database": "done",
       "frontend": "done",
       "integration_tests": "done",
-      "production_ready": "blocked:B09"
+      "production_ready": "blocked:B07"
     }
   },
   {
@@ -398,6 +398,12 @@
         "commit": "HEAD",
         "command": "n/a",
         "result": "canonical F14 = muscle anatomy map: not implemented yet; entry kept honest (was mislabeled earlier)",
+        "reviewer": null
+      },
+      {
+        "commit": "a772886",
+        "command": "read",
+        "result": "GET /v1/muscles + anatomy_screen + insights.test.ts live; earlier not-implemented note superseded",
         "reviewer": null
       }
     ],
@@ -1185,6 +1191,12 @@
         "command": "domain recoveryWorkout",
         "result": "deterministic exclusion of fatigued primaries; no route yet",
         "reviewer": null
+      },
+      {
+        "commit": "6de5b05",
+        "command": "vitest insights.test.ts",
+        "result": "GET /v1/recovery/workout routed + tested; earlier no-route note superseded",
+        "reviewer": null
       }
     ],
     "blockers": [],
@@ -1222,10 +1234,7 @@
         "reviewer": null
       }
     ],
-    "blockers": [
-      "no notification delivery (F44 pending)",
-      "no UI badge screen"
-    ],
+    "blockers": [],
     "attempts": 0,
     "gate": "G4",
     "owner": "backend-agent",
@@ -1336,10 +1345,10 @@
       "database": "done",
       "security": "done",
       "frontend": "partial",
-      "integration": "blocked:B11",
+      "integration": "blocked:B05",
       "integration_tests": "done",
       "unit_tests": "done",
-      "production_ready": "blocked:B11"
+      "production_ready": "blocked:B05"
     }
   },
   {
@@ -1364,7 +1373,7 @@
       "backend": "done",
       "database": "done",
       "frontend": "done",
-      "security": "partial",
+      "security": "done",
       "unit_tests": "done",
       "integration_tests": "done",
       "production_ready": "blocked:B02"
@@ -1416,7 +1425,8 @@
       }
     ],
     "blockers": [
-      "not verified: concurrency race test: 40 res -> 20 ok"
+      "purchase/checkout blocked:B03",
+      "app-store billing blocked:B04"
     ],
     "attempts": 0,
     "gate": "G3",
