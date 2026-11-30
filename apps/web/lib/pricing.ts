@@ -87,6 +87,18 @@ export function meterBullet(meter: MeterId, limit: number): { included: boolean;
   return { included: true, text: info.included(formatted) };
 }
 
+/**
+ * Compact limit for a tier-comparison table cell: an em dash when the meter is
+ * not included on that tier, durations for time-based meters, plain counts
+ * otherwise.
+ */
+export function formatMeterLimit(meter: MeterId, limit: number): string {
+  if (limit <= 0) return "—";
+  if (meter === "voice_seconds") return formatSeconds(limit);
+  if (meter === "video_review_minutes") return formatMinutes(limit);
+  return limit.toLocaleString();
+}
+
 export type TierViewModel = {
   id: TierId;
   name: string;

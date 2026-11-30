@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { ApiError, getEntitlement, type Entitlement } from "@/lib/api";
+import { formatMeterLimit, formatMinutes, formatSeconds, METERS, MONTHLY_LIMITS, type TierId } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Subscription",
@@ -11,17 +12,24 @@ export const metadata: Metadata = {
 
 const SESSION_COOKIE = "session";
 
+/** Canonical meter keys from the `tier_limits` seed; unknown meters fall back to a humanized key. */
 const METER_LABELS: Record<string, string> = {
-  coach_messages: "Coach messages",
-  video_uploads: "Video uploads",
-  food_photo_analyses: "Food photo analyses",
-  voice_commands: "Voice commands",
-  wearable_syncs: "Wearable syncs",
-  trainer_seats: "Trainer seats",
+  voice_seconds: "Cloud voice coaching",
+  coach_text_turns: "AI coach text turns",
+  food_photo_requests: "Food photo analyses",
+  video_review_minutes: "AI video form review",
+  equipment_scans: "Equipment scans",
 };
 
 function meterLabel(key: string): string {
   return METER_LABELS[key] ?? key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+}
+
+/** Formats a usage amount: durations for `*_seconds` / `*_minutes` meters, plain counts otherwise. */
+function formatMeterAmount(meter: string, amount: number): string {
+  if (meter.endsWith("_seconds")) return formatSeconds(amount);
+  if (meter.endsWith("_minutes")) return formatMinutes(amount);
+  return amount.toLocaleString();
 }
 
 function SignInRequired() {
@@ -68,7 +76,7 @@ function Meter({ name, used, limit, period }: { name: string; used: number; limi
       <div className="flex items-baseline justify-between gap-4">
         <h3 className="font-bold">{meterLabel(name)}</h3>
         <p className={`text-sm font-mono ${nearCap ? "text-yellow-300" : "text-muted"}`}>
-          {used} / {unlimited ? "∞" : limit}
+          {formatMeterAmount(name, used)} / {unlimited ? "∞" : formatMeterAmount(name, limit)}
         </p>
       </div>
       {unlimited ? (
@@ -95,8 +103,11 @@ function Meter({ name, used, limit, period }: { name: string; used: number; limi
   );
 }
 
+const TIER_ORDER = Object.keys(MONTHLY_LIMITS) as TierId[];
+
 function PlanCard({ entitlement }: { entitlement: Entitlement }) {
   const meterKeys = Array.from(new Set([...Object.keys(entitlement.limits ?? {}), ...Object.keys(entitlement.used ?? {})])).sort();
+  const currentTier = TIER_ORDER.find((t) => t === entitlement.tier.toLowerCase());
   return (
     <div className="flex flex-col gap-10">
       <section aria-labelledby="plan-heading" className="rounded-2xl border border-white/10 bg-surface/70 p-6">
@@ -144,6 +155,54 @@ function PlanCard({ entitlement }: { entitlement: Entitlement }) {
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="tiers-heading" className="flex flex-col gap-4">
+        <div>
+          <h2 id="tiers-heading" className="text-xl font-bold">
+            Plan limits by tier
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            The proposed monthly limits each tier carries in the metering seed — allowances reset each calendar month (UTC).
+            Your account&apos;s enforced limits are the ones in the usage meters above; the seed values here may be overridden
+            per account.
+          </p>
+        </div>
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-surface/70">
+          <table className="w-full min-w-xl text-sm">
+            <thead>
+              <tr className="border-b border-white/10 text-left text-xs uppercase tracking-widest text-muted">
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Monthly limit
+                </th>
+                {TIER_ORDER.map((tier) => (
+                  <th key={tier} scope="col" className="px-5 py-3 font-medium capitalize">
+                    {tier}
+                    {tier === currentTier && (
+                      <span className="ml-2 rounded-full bg-lime/15 px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-lime">
+                        Your plan
+                      </span>
+                    )}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {METERS.map((meter) => (
+                <tr key={meter} className="border-t border-white/5">
+                  <th scope="row" className="px-5 py-3 text-left font-bold">
+                    {meterLabel(meter)}
+                  </th>
+                  {TIER_ORDER.map((tier) => (
+                    <td key={tier} className={`px-5 py-3 tabular-nums ${tier === currentTier ? "font-bold text-lime" : "text-muted"}`}>
+                      {formatMeterLimit(meter, MONTHLY_LIMITS[tier][meter])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section aria-labelledby="billing-heading" className="rounded-2xl border border-white/10 bg-surface/70 p-6">

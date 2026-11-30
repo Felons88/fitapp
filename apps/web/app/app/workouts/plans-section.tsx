@@ -53,7 +53,7 @@ export async function PlansSection() {
               {planExerciseRows(plan).length === 0 ? (
                 <p className="mt-2 text-xs text-muted">This plan has no exercises yet.</p>
               ) : (
-                <table className="mt-2 w-full text-sm">
+                <table aria-label={`Exercises in ${plan.name}`} className="mt-2 w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs uppercase tracking-widest text-muted">
                       <th scope="col" className="py-1 pr-4 font-medium">Day</th>
@@ -67,7 +67,7 @@ export async function PlansSection() {
                     {planExerciseRows(plan).map(({ dayName, entry }) => (
                       <tr key={entry.id} className="border-t border-white/5">
                         <td className="max-w-32 truncate py-2 pr-4 text-xs text-muted">{dayName}</td>
-                        <td className="py-2 pr-4 font-bold">{exerciseName(entry.exercise_id)}</td>
+                        <th scope="row" className="py-2 pr-4 text-left font-bold">{exerciseName(entry.exercise_id)}</th>
                         <td className="py-2 pr-4 tabular-nums">
                           {entry.target_sets} × {entry.rep_min}–{entry.rep_max}
                         </td>

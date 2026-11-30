@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMinutes, formatSeconds, METERS, meterBullet, MONTHLY_LIMITS, NEVER_METERED, tierViewModels } from "./pricing";
+import { formatMeterLimit, formatMinutes, formatSeconds, METERS, meterBullet, MONTHLY_LIMITS, NEVER_METERED, tierViewModels } from "./pricing";
 
 describe("MONTHLY_LIMITS seed parity", () => {
   // Mirrors supabase/migrations/20261128000003_metering_and_outbox.sql —
@@ -45,6 +45,22 @@ describe("meterBullet", () => {
   it("formats count-based meters with their units", () => {
     expect(meterBullet("coach_text_turns", 300).text).toContain("300");
     expect(meterBullet("video_review_minutes", 60).text).toContain("1 hr");
+  });
+});
+
+describe("formatMeterLimit", () => {
+  it("renders an em dash for meters not included on a tier", () => {
+    expect(formatMeterLimit("voice_seconds", 0)).toBe("—");
+    expect(formatMeterLimit("food_photo_requests", 0)).toBe("—");
+  });
+
+  it("formats time-based meters as durations", () => {
+    expect(formatMeterLimit("voice_seconds", 24000)).toBe("6 hr 40 min");
+    expect(formatMeterLimit("video_review_minutes", 20)).toBe("20 min");
+  });
+
+  it("formats count-based meters as plain numbers", () => {
+    expect(formatMeterLimit("coach_text_turns", 1000)).toBe("1,000");
   });
 });
 

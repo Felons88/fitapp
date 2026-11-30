@@ -87,25 +87,39 @@ export function PlanSwapControl({
   };
 
   return (
-    <span className="inline-flex flex-col items-start gap-1.5">
-      <span className="inline-flex items-center gap-2">
-        <button type="button" onClick={() => (open ? setOpen(false) : load())} disabled={pending} className={ghostBtn}>
+    <div className="flex flex-col items-start gap-1.5">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => (open ? setOpen(false) : load())}
+          disabled={pending}
+          aria-expanded={open}
+          aria-controls={`substitutes-${entryId}`}
+          aria-label={`${open ? "Close" : "Show"} substitutes for ${exerciseName}`}
+          className={ghostBtn}
+        >
           {open ? "Close" : "Swap"}
         </button>
-        {reloading && <span className="text-xs text-muted">{conflict ? "Plan changed — reloading…" : "Reloading plan…"}</span>}
-      </span>
+        {reloading && (
+          <span role="status" className="text-xs text-muted">
+            {conflict ? "Plan changed — reloading…" : "Reloading plan…"}
+          </span>
+        )}
+      </div>
       {open && (
-        <span className="block w-full rounded-lg border border-white/10 bg-background/60 p-2.5">
+        <div id={`substitutes-${entryId}`} className="block w-full rounded-lg border border-white/10 bg-background/60 p-2.5">
           {!state || state.status === "loading" ? (
-            <span className="text-xs text-muted">Loading substitutes…</span>
+            <p role="status" className="text-xs text-muted">
+              Loading substitutes…
+            </p>
           ) : state.status === "error" ? (
-            <span role="alert" className="text-xs text-red-300">
+            <p role="alert" className="text-xs text-red-300">
               {state.message}
-            </span>
+            </p>
           ) : state.subs.length === 0 ? (
-            <span className="text-xs text-muted">No published substitutes for {exerciseName}.</span>
+            <p className="text-xs text-muted">No published substitutes for {exerciseName}.</p>
           ) : (
-            <ul className="flex flex-col gap-1.5">
+            <ul aria-label={`Published substitutes for ${exerciseName}`} className="flex flex-col gap-1.5">
               {state.subs.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-2">
                   <button
@@ -126,13 +140,13 @@ export function PlanSwapControl({
               ))}
             </ul>
           )}
-        </span>
+        </div>
       )}
       {error && (
-        <span role="alert" className="block rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-1.5 text-xs text-red-200">
+        <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-1.5 text-xs text-red-200">
           {error.message}
-        </span>
+        </p>
       )}
-    </span>
+    </div>
   );
 }
