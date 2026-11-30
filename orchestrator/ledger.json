@@ -172,7 +172,7 @@
     "lease": null,
     "acceptance": "features/F06-lifting-tempo-analysis.md#verification-and-acceptance",
     "dimensions": {
-      "backend": "partial",
+      "backend": "done",
       "unit_tests": "done"
     }
   },
@@ -673,7 +673,7 @@
     "dimensions": {
       "backend": "done",
       "frontend": "done",
-      "unit_tests": "partial"
+      "unit_tests": "done"
     }
   },
   {
@@ -1277,7 +1277,7 @@
     "dimensions": {
       "backend": "done",
       "frontend": "done",
-      "unit_tests": "partial"
+      "unit_tests": "done"
     }
   },
   {
