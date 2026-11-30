@@ -1609,3 +1609,226 @@ export function deleteAssessment(token: string, resultId: string, idempotencyKey
     idempotencyKey,
   });
 }
+
+// ---- Custom workout routines (F12/F14; mirrors contracts/src/training.ts + routes-training.ts) ----
+
+/** Mirrors `RoutineExercise` — one ordered entry of a routine's flat exercise list. */
+export type RoutineExercise = {
+  id: string;
+  exercise_id: string;
+  position: number;
+  target_sets: number;
+  rep_min: number;
+  rep_max: number;
+  rest_seconds: number;
+};
+
+/** Mirrors `Routine` — the envelope `data` of the /v1/routines endpoints. */
+export type Routine = {
+  id: string;
+  name: string;
+  archived: boolean;
+  version: number;
+  exercises: RoutineExercise[];
+};
+
+/** The user-editable fields of one routine exercise (everything except the row id). */
+export type RoutineExerciseFields = {
+  exercise_id: string;
+  target_sets: number;
+  rep_min: number;
+  rep_max: number;
+  rest_seconds: number;
+};
+
+/** POST /v1/routines exercises item — the contract requires a client-generated row id. */
+export type RoutineExerciseInput = { id: string } & RoutineExerciseFields;
+
+/** PATCH /v1/routines exercises item — the API replaces the whole list; omitted ids get fresh uuids. */
+export type RoutineExercisePatch = { id?: string } & RoutineExerciseFields;
+
+/** PATCH /v1/routines/:id body — at least one field required (contract `.refine`). */
+export type RoutinePatch = {
+  name?: string;
+  archived?: boolean;
+  exercises?: RoutineExercisePatch[];
+};
+
+export const ROUTINE_NAME_MAX = 80;
+export const ROUTINE_MAX_EXERCISES = 30;
+export const ROUTINE_SETS_MAX = 20;
+export const ROUTINE_REPS_MAX = 100;
+export const ROUTINE_REST_MAX_SECONDS = 900;
+/** The API's rest_seconds default when the field is omitted. */
+export const ROUTINE_REST_DEFAULT_SECONDS = 90;
+
+/** Validated create/update payload for a routine (name plus its ordered exercise list). */
+export type RoutineInput = { name: string; exercises: RoutineExercisePatch[] };
+
+/** Validates a routine name against the contract (trimmed, 1–80 chars). */
+export function parseRoutineName(raw: unknown): { ok: true; value: string } | { ok: false; message: string } {
+  const name = typeof raw === "string" ? raw.trim() : "";
+  if (name.length < 1 || name.length > ROUTINE_NAME_MAX) {
+    return { ok: false, message: `Routine name must be 1–${ROUTINE_NAME_MAX} characters.` };
+  }
+  return { ok: true, value: name };
+}
+
+/**
+ * Validates one exercise row against the `RoutineExerciseInput`/`RoutineExercisePatch`
+ * contract: `exercise_id` uuid, `id` optional uuid, target_sets int 1–20,
+ * rep_min/rep_max int 1–100 with rep_max >= rep_min, rest_seconds int 0–900
+ * (blank falls back to the API's 90s default).
+ */
+export function parseRoutineExercise(raw: unknown): { ok: true; value: RoutineExercisePatch } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (r.id !== undefined && r.id !== null && !isUuid(r.id)) {
+    return { ok: false, message: "Exercise row id must be a uuid when provided." };
+  }
+  if (!isUuid(r.exercise_id)) {
+    return { ok: false, message: "Pick an exercise from the catalog." };
+  }
+  const int = (v: unknown, name: string, lo: number, hi: number): { ok: true; value: number } | { ok: false; message: string } => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < lo || n > hi) {
+      return { ok: false, message: `${name} must be a whole number between ${lo} and ${hi}.` };
+    }
+    return { ok: true, value: n };
+  };
+  const sets = int(r.target_sets, "Sets", 1, ROUTINE_SETS_MAX);
+  if (!sets.ok) return sets;
+  const repMin = int(r.rep_min, "Minimum reps", 1, ROUTINE_REPS_MAX);
+  if (!repMin.ok) return repMin;
+  const repMax = int(r.rep_max, "Maximum reps", 1, ROUTINE_REPS_MAX);
+  if (!repMax.ok) return repMax;
+  if (repMax.value < repMin.value) {
+    return { ok: false, message: "Maximum reps must be greater than or equal to minimum reps." };
+  }
+  let rest = ROUTINE_REST_DEFAULT_SECONDS;
+  if (r.rest_seconds !== undefined && r.rest_seconds !== null && r.rest_seconds !== "") {
+    const parsed = int(r.rest_seconds, "Rest", 0, ROUTINE_REST_MAX_SECONDS);
+    if (!parsed.ok) return parsed;
+    rest = parsed.value;
+  }
+  const value: RoutineExercisePatch = {
+    exercise_id: r.exercise_id,
+    target_sets: sets.value,
+    rep_min: repMin.value,
+    rep_max: repMax.value,
+    rest_seconds: rest,
+  };
+  if (typeof r.id === "string") value.id = r.id;
+  return { ok: true, value };
+}
+
+/** Validates the ordered exercise list (array of at most 30 contract-shaped rows). */
+export function parseRoutineExerciseList(raw: unknown): { ok: true; value: RoutineExercisePatch[] } | { ok: false; message: string } {
+  if (!Array.isArray(raw) || raw.length > ROUTINE_MAX_EXERCISES) {
+    return { ok: false, message: `Exercises must be a list of at most ${ROUTINE_MAX_EXERCISES} items.` };
+  }
+  const exercises: RoutineExercisePatch[] = [];
+  for (const [i, item] of raw.entries()) {
+    const parsed = parseRoutineExercise(item);
+    if (!parsed.ok) return { ok: false, message: `Exercise ${i + 1}: ${parsed.message}` };
+    exercises.push(parsed.value);
+  }
+  return { ok: true, value: exercises };
+}
+
+/**
+ * Validates client-controlled routine create/edit input against the
+ * `CreateRoutine` contract (name 1–80 trimmed, exercises an ordered list of at
+ * most 30 rows). An omitted `exercises` key defaults to an empty list, like the
+ * API schema.
+ */
+export function parseRoutineInput(raw: unknown): { ok: true; value: RoutineInput } | { ok: false; message: string } {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const name = parseRoutineName(r.name);
+  if (!name.ok) return name;
+  const exercises = parseRoutineExerciseList(r.exercises === undefined ? [] : r.exercises);
+  if (!exercises.ok) return exercises;
+  return { ok: true, value: { name: name.value, exercises: exercises.value } };
+}
+
+/** GET /v1/routines — the caller's unarchived routines, newest first, each with its exercise list. */
+export function listRoutines(token: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<Routine[]>("/v1/routines", { ...opts, token });
+}
+
+/** GET /v1/routines/:id — one routine with exercises. 404 for unknown ids (RLS hides other owners' rows). */
+export function getRoutine(token: string, routineId: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<Routine>(`/v1/routines/${encodeURIComponent(routineId)}`, { ...opts, token });
+}
+
+/**
+ * POST /v1/routines — creates a routine (201). `routine.id` and each exercise
+ * row id are client-generated and `idempotencyKey` is the operation id, so a
+ * retried submit replays the stored response instead of inserting twice.
+ * The API returns 422 when any exercise_id isn't a published catalog row.
+ */
+export function createRoutine(
+  token: string,
+  routine: { id: string; name: string; exercises: RoutineExerciseInput[] },
+  idempotencyKey: string,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  return apiFetch<Routine>("/v1/routines", {
+    ...opts,
+    token,
+    method: "POST",
+    body: { id: routine.id, name: routine.name, exercises: routine.exercises },
+    idempotencyKey,
+  });
+}
+
+/**
+ * PATCH /v1/routines/:id — renames, toggles `archived`, or replaces the ordered
+ * exercise list (positions are the array indexes). Guarded by If-Match
+ * (`"N"`, the version last read); every API mutation also requires an
+ * Idempotency-Key. A stale version returns 409 `conflict` with the current row.
+ */
+export function updateRoutine(
+  token: string,
+  routineId: string,
+  patch: RoutinePatch,
+  ifMatchVersion: number,
+  idempotencyKey: string,
+  opts: Partial<ApiFetchOptions> = {},
+) {
+  return apiFetch<Routine>(`/v1/routines/${encodeURIComponent(routineId)}`, {
+    ...opts,
+    token,
+    method: "PATCH",
+    body: patch,
+    ifMatch: ifMatchVersion,
+    idempotencyKey,
+  });
+}
+
+/** DELETE /v1/routines/:id — removes the routine, guarded by If-Match; Idempotency-Key required like every mutation. */
+export function deleteRoutine(token: string, routineId: string, ifMatchVersion: number, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  return apiFetch<{ id: string; deleted: true }>(`/v1/routines/${encodeURIComponent(routineId)}`, {
+    ...opts,
+    token,
+    method: "DELETE",
+    ifMatch: ifMatchVersion,
+    idempotencyKey,
+  });
+}
+
+/**
+ * POST /v1/routines/:id/copy — duplicates a routine and its exercise list into a
+ * new row (201). `copy.id` is the client-generated row id; an omitted `name`
+ * makes the API use "<name> (copy)". 404 for unknown source ids.
+ */
+export function copyRoutine(token: string, routineId: string, copy: { id: string; name?: string }, idempotencyKey: string, opts: Partial<ApiFetchOptions> = {}) {
+  const body: { id: string; name?: string } = { id: copy.id };
+  if (copy.name !== undefined) body.name = copy.name;
+  return apiFetch<Routine>(`/v1/routines/${encodeURIComponent(routineId)}/copy`, {
+    ...opts,
+    token,
+    method: "POST",
+    body,
+    idempotencyKey,
+  });
+}
