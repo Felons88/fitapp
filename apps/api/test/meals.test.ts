@@ -17,7 +17,8 @@ async function makeUser() {
   return { id: user.id, token: ((await login.json()) as { access_token: string }).access_token };
 }
 let app: FastifyInstance, pool: pg.Pool;
-const h = (u: { token: string }) => ({ authorization: `Bearer ${u.token}` });
+const h = (u: { token: string }, x: Record<string, string> = {}) => ({ authorization: `Bearer ${u.token}`, ...x });
+const idem = () => ({ 'idempotency-key': randomUUID() });
 
 const fakeLookup: FoodLookupProvider = {
   status: () => ({ adapter: 'live', provider: 'openfoodfacts', note: 'test' }),
@@ -97,5 +98,71 @@ describe('meal planning (F34) + food lookup (F31/F32)', () => {
     const p = await app.inject({ method: 'POST', url: '/v1/foods/photo-estimate', headers: h(u), payload: { image_ref: 'x' } });
     expect(p.statusCode).toBe(200);
     expect(p.json().data.sandbox).toBe(true);
+  });
+});
+
+describe('persisted meal plans (F34)', () => {
+  const PLAN_BODY = {
+    local_date: '2026-02-01',
+    source: 'generated',
+    targets: { calories: 2000, proteinG: 120, carbsG: 200, fatG: 65 },
+    items: [
+      { position: 0, name: 'Oats', kcal: 450, protein_g: 18, carbs_g: 60, fat_g: 12 },
+      { position: 1, name: 'Chicken bowl', kcal: 600, protein_g: 45, carbs_g: 55, fat_g: 18 },
+    ],
+  };
+
+  it('create → list → get → delete with If-Match; other user isolated', async () => {
+    const u = await makeUser(), other = await makeUser();
+    const planId = randomUUID();
+    const c = await app.inject({ method: 'POST', url: '/v1/meals/plans', headers: h(u, idem()), payload: { ...PLAN_BODY, id: planId } });
+    expect(c.statusCode).toBe(201);
+    const plan = c.json().data;
+    expect(plan.items).toHaveLength(2);
+    // omitted item ids get server uuids
+    expect(plan.items.every((i: { id: string }) => /^[0-9a-f-]{36}$/i.test(i.id))).toBe(true);
+    expect(Number(plan.items[0].kcal)).toBe(450);
+
+    const list = await app.inject({ method: 'GET', url: '/v1/meals/plans?from=2026-01-01&to=2026-03-01', headers: h(u) });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().data.plans).toHaveLength(1);
+    expect(list.json().data.plans[0].items).toHaveLength(2);
+    // outside the range → empty
+    expect((await app.inject({ method: 'GET', url: '/v1/meals/plans?from=2026-03-02&to=2026-03-31', headers: h(u) })).json().data.plans).toHaveLength(0);
+
+    const g = await app.inject({ method: 'GET', url: `/v1/meals/plans/${planId}`, headers: h(u) });
+    expect(g.statusCode).toBe(200);
+    expect(g.json().data.items[1].name).toBe('Chicken bowl');
+
+    // other user: 404 everywhere — no existence leak
+    expect((await app.inject({ method: 'GET', url: `/v1/meals/plans/${planId}`, headers: h(other) })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: '/v1/meals/plans?from=2026-01-01&to=2026-03-01', headers: h(other) })).json().data.plans).toHaveLength(0);
+    expect((await app.inject({ method: 'DELETE', url: `/v1/meals/plans/${planId}`, headers: h(other, { ...idem(), 'if-match': '"1"' }) })).statusCode).toBe(404);
+
+    // delete: missing If-Match → 422, stale version → 409, correct → 200
+    expect((await app.inject({ method: 'DELETE', url: `/v1/meals/plans/${planId}`, headers: h(u, idem()) })).statusCode).toBe(422);
+    expect((await app.inject({ method: 'DELETE', url: `/v1/meals/plans/${planId}`, headers: h(u, { ...idem(), 'if-match': '"99"' }) })).statusCode).toBe(409);
+    const del = await app.inject({ method: 'DELETE', url: `/v1/meals/plans/${planId}`, headers: h(u, { ...idem(), 'if-match': `"${c.json().version}"` }) });
+    expect(del.statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: `/v1/meals/plans/${planId}`, headers: h(u) })).statusCode).toBe(404);
+  });
+
+  it('idempotent re-POST replays without duplicating rows; strict body 422', async () => {
+    const u = await makeUser();
+    const key = idem();
+    const payload = { id: randomUUID(), local_date: '2026-02-02', items: [{ position: 0, name: 'Yogurt', kcal: 200 }] };
+    const p1 = await app.inject({ method: 'POST', url: '/v1/meals/plans', headers: h(u, key), payload });
+    const p2 = await app.inject({ method: 'POST', url: '/v1/meals/plans', headers: h(u, key), payload });
+    expect(p1.statusCode).toBe(201);
+    expect(p2.statusCode).toBe(201);
+    expect(p2.json().data.id).toBe(p1.json().data.id);
+    const list = await app.inject({ method: 'GET', url: '/v1/meals/plans?from=2026-02-02&to=2026-02-02', headers: h(u) });
+    expect(list.json().data.plans).toHaveLength(1);
+    expect(list.json().data.plans[0].items).toHaveLength(1);
+
+    const bad = await app.inject({ method: 'POST', url: '/v1/meals/plans', headers: h(u, idem()), payload: { id: randomUUID(), local_date: '2026-02-02', items: [{ position: 0, name: 'x' }], bogus: 1 } });
+    expect(bad.statusCode).toBe(422);
+    expect((await app.inject({ method: 'POST', url: '/v1/meals/plans', headers: h(u, idem()), payload: { id: randomUUID(), local_date: '2026-02-02', items: [] } })).statusCode).toBe(422);
+    expect((await app.inject({ method: 'POST', url: '/v1/meals/plans', headers: h(u), payload })).statusCode).toBe(422);
   });
 });
