@@ -901,7 +901,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(RepSenseApp(api: api));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Library'));
+      await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
       expect(find.text('Exercise Library'), findsOneWidget);
       expect(find.text('Back Squat'), findsOneWidget);

@@ -1,8 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsense_mobile/app/app.dart';
 import 'package:repsense_mobile/design/tokens.dart';
 import 'package:repsense_mobile/features/train/domain/rest_timer.dart';
 import 'package:repsense_mobile/features/train/domain/workout_draft.dart';
+import 'package:repsense_mobile/features/recovery/recovery_screen.dart';
 
 ExerciseDraft draft() => ExerciseDraft(name: 'Bench', unit: WeightUnit.kg, sets: const [SetEntry(index: 1, weight: 60, reps: 5), SetEntry(index: 2, weight: 60, reps: 5)]);
 
@@ -64,10 +66,10 @@ void main() {
     testWidgets('canonical five-tab navigation and Home empty state', (tester) async {
       await tester.pumpWidget(const RepSenseApp());
       await tester.pumpAndSettle();
-      for (final l in ['Home', 'Train', 'Library', 'Progress', 'Profile']) {
+      for (final l in ['Home', 'Train', 'Explore', 'Progress', 'Profile']) {
         expect(find.text(l), findsWidgets);
       }
-      expect(find.text('No plan yet'), findsOneWidget);
+      expect(find.text('Choose your workout'), findsOneWidget);
       expect(find.textContaining('87%'), findsNothing); // no fabricated readiness
     });
 
@@ -90,6 +92,18 @@ void main() {
       await tester.tap(find.byTooltip('Skip rest'));
       await tester.pumpAndSettle();
       expect(find.text('--:--'), findsOneWidget);
+    });
+
+    testWidgets('Home toolkit opens recovery without inventing a readiness score', (tester) async {
+      await tester.pumpWidget(const RepSenseApp());
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Recovery'), 250);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -180));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Recovery'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('87%'), findsNothing);
+      expect(find.byType(RecoveryScreen), findsOneWidget);
     });
 
     testWidgets('interactive controls meet 48dp touch targets', (tester) async {

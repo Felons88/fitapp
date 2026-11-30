@@ -70,15 +70,14 @@ import '../features/wearables/wearables_service.dart';
 import '../features/routines/routines_screen.dart';
 import '../features/routines/routines_service.dart';
 
-/// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
-/// Progress, Profile. The design's third tab is "Explore" â€” here it is the
-/// exercise Library (the actual browsable catalog); Nutrition and History
+/// Canonical bottom navigation (design/01-system.md): Home, Train, Explore,
+/// Progress, Profile. Explore opens the exercise library; Nutrition and History
 /// don't get tabs of their own (five-tab cap) and are pushed as routes from
 /// the Progress tab instead â€” see ProgressScreen.
 const _tabs = [
   (path: '/home', label: 'Home', icon: Icons.home_outlined, selected: Icons.home),
   (path: '/train', label: 'Train', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center),
-  (path: '/library', label: 'Library', icon: Icons.menu_book_outlined, selected: Icons.menu_book),
+  (path: '/library', label: 'Explore', icon: Icons.explore_outlined, selected: Icons.explore),
   (path: '/progress', label: 'Progress', icon: Icons.bar_chart_outlined, selected: Icons.bar_chart),
   (path: '/profile', label: 'Profile', icon: Icons.person_outline, selected: Icons.person),
 ];
