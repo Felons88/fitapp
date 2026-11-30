@@ -94,5 +94,34 @@
     "attempts": 0,
     "version": 2,
     "lease": null
+  },
+  {
+    "id": "P06",
+    "title": "Mobile home and primary navigation UI",
+    "gate": "G0",
+    "owner": "mobile-agent",
+    "dependencies": [],
+    "status": "review",
+    "spec": "design/04-home.md",
+    "evidence": [
+      {
+        "commit": "b3c4715",
+        "command": "cd apps/mobile; flutter analyze; flutter test test/app_test.dart test/screens_test.dart --reporter compact",
+        "result": "Analyze: no issues. Affected widget tests: 34 passed. Home routes and five-tab labels verified; no readiness score fabricated."
+      },
+      {
+        "commit": "b3c4715",
+        "command": "cd apps/mobile; flutter test",
+        "result": "Full suite did not pass: Google sign-up test in auth_widget_test.dart failed with no captured request amid separate in-progress auth changes."
+      }
+    ],
+    "blockers": [
+      "Home lacks a real aggregate summary endpoint for planned workout, consistency, and readiness; this UI offers routes and honest prompts only.",
+      "Device screenshots, 200% text verification, and independent design review are pending.",
+      "Full mobile suite has one failing Google sign-up test in separate auth work."
+    ],
+    "attempts": 0,
+    "version": 1,
+    "lease": null
   }
 ]
