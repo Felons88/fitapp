@@ -5,21 +5,23 @@
 |---|---|
 | pgTAP (Postgres 17, RLS forced, isolation, idempotency) | 31 pass |
 | contracts | 6 pass |
-| api (real GoTrue + Postgres: auth, RLS, idempotency, metering, plans, privacy, nutrition, streak, progression, rest, calendar, programs, admin, journal, meals, equipment, video, voice, assessments) | ~127 pass |
+| api (auth/RLS/idempotency/metering/plans/privacy/nutrition/streak/progression/rest/tempo/calendar/programs/admin/journal/meals/equipment/video/voice/assessments/coach-sessions/sync/recovery-workout/wearables/e2e-routines) | 134 pass |
 | worker (dedupe, crash rollback, dead letter+replay, parallel claim, deletion, achievements, weekly reports) | 22 pass |
-| domain (progression, Mifflin-St Jeor, readiness, consistency, meal planner, plan generator, rest coach, recovery, assessments) | ~44 pass |
+| domain (+ tempo analysis, streak edge cases, requiredTags) | 47 pass |
 | providers (sandbox adapters: push, email, storage, voice, vision, equipment, error reporter + live OpenFoodFacts) | 14 pass |
-| flutter (widgets, services on fake-HTTP seam, rep counter, pose pipeline, generated client) | 177 pass |
-| web (lib fetchers, gates, pages render) | 151 pass + `next build` green (32 pages) |
+| flutter (+ assessments/recovery/measurements/wearables/voice/rest-coach/offline banner/targets editor) | 229 pass |
+| web (+ tier-limits table, a11y pass) | 154 pass + `next build` green |
 | orchestrator (ledger DAG/leases/evidence/dimensions) | 16 pass |
 | pnpm audit --prod / secret scan | clean |
 
 ## Feature coverage (orchestrator/ledger.json, all 50 features have code evidence)
 - Every feature `partial` with per-dimension status (ADR-0011 schema enforced by validator).
-- `backend done`: all except F01 (client-side feature — backend n/a).
-- `frontend done`: all except F08, F09 (voice surfaces gated on B01 creds), F27 (measurements UI), F33 (targets editor UI), F39 (wearable connect UI), F40 (recovery-plan UI).
-- `database missing`: F20 only (offline journal is local-first; server-side outbox sync table pending).
-- `e2e missing`: F12 (device evidence requires B10 hardware).
+- **Zero `missing` dims.** `backend done` 43+ (incl. F01 pose-session storage, F20 sync journal, F06 tempo, F39 wearables, F40 recovery-workout).
+- `frontend done` 34+; remaining `partial` = credential-gated (F01-F07 CV/voice, F47 billing) or scoped (F12 routine editor — in flight; F35 protein card — in flight).
+- `database done` incl. F20 `sync_operations`, F01 `pose_sessions/pose_events` (migrations 0022/0023).
+- `e2e done` started (F12 routine->workout->progress flow, real stack).
+- Ledger `done`-claims audited: zero fakes; stale metadata + 2 blocker miscites corrected.
+- Privacy export covers all owner tables (F45 security done).
 - `production_ready blocked`: B01 voice creds (F02/F08/F09), B02 LLM creds (F10/F11/F15/F29/F31/F34/F45), B03/B04 billing, B05 push, B07 licensed media, B09 CV validation data, B10 devices, B11 counsel, B12 hosted envs+Sentry.
 
 ## Shipped this development line (highlights)
