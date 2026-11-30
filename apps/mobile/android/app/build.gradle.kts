@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -35,13 +37,13 @@ android {
         // Falls back to debug signing so unsigned local release builds still work —
         // such builds are never store-submittable (Play rejects debug-signed AABs).
         create("release") {
-            val props = java.util.Properties()
+            val props = Properties()
             val f = rootProject.file("key.properties")
             if (f.exists()) {
-                f.inputStream().use { props.load(it) }
+                f.inputStream().use { stream: java.io.InputStream -> props.load(stream) }
                 keyAlias = props.getProperty("keyAlias")
                 keyPassword = props.getProperty("keyPassword")
-                storeFile = props.getProperty("storeFile")?.let { file(it) }
+                storeFile = props.getProperty("storeFile")?.let { path: String -> file(path) }
                 storePassword = props.getProperty("storePassword")
             }
         }
