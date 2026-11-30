@@ -53,6 +53,9 @@ function eligible(m: MealCandidate, prefs: MealPlanPrefs): string[] {
   const tags = (m.tags ?? []).map((t) => t.toLowerCase());
   const dHits = disliked.filter((t) => tags.includes(t));
   if (dHits.length) reasons.push(`matches disliked preference: ${dHits.join(', ')}`);
+  const required = (prefs.requiredTags ?? []).map((t) => t.toLowerCase());
+  const missing = required.filter((t) => !tags.includes(t));
+  if (missing.length) reasons.push(`missing required tag(s): ${missing.join(', ')}`);
   return reasons;
 }
 

@@ -113,6 +113,42 @@ describe('analytics (F23/F24)', () => {
   });
 });
 
+describe('tempo analysis (F06)', () => {
+  it('summarizes rep-cycle tempo from own rep_events; other users see nothing', async () => {
+    const u = await makeUser();
+    const w = randomUUID();
+    await app.inject({ method: 'POST', url: '/v1/workouts', headers: h(u, idem()), payload: { id: w, title: 't', started_at: new Date().toISOString() } });
+    const setId = randomUUID();
+    const sr = await app.inject({ method: 'POST', url: `/v1/workouts/${w}/sets`, headers: h(u, idem()), payload: { id: setId, exercise_id: ex, set_index: 0, reps: 5, weight: 60, unit: 'kg', source: 'camera', performed_at: new Date().toISOString() } });
+    expect(sr.statusCode).toBe(201);
+    for (const [seq, ms] of [[1, 0], [2, 2100], [3, 4200], [4, 6400], [5, 8600]] as const) {
+      await pool.query('insert into public.rep_events (id, owner_id, set_id, seq, at_ms, confidence, provenance) values ($1,$2,$3,$4,$5,$6,$7)', [randomUUID(), u.id, setId, seq, ms, 0.9, 'camera']);
+    }
+    const t = (await app.inject({ method: 'GET', url: `/v1/analytics/tempo?exercise_id=${ex}`, headers: h(u) })).json().data;
+    expect(t.medianRepMs).toBe(2150); // intervals 2100,2100,2200,2200
+    expect(t.reps).toBe(5);
+    expect(t.phases).toBeNull();      // no eccentric/concentric split from timestamps
+    expect(t.provisional).toBe(true);
+    const other = await makeUser();
+    const t2 = (await app.inject({ method: 'GET', url: `/v1/analytics/tempo?exercise_id=${ex}`, headers: h(other) })).json().data;
+    expect(t2.reps).toBe(0);
+    expect(t2.medianRepMs).toBeNull();
+    expect((await app.inject({ method: 'GET', url: '/v1/analytics/tempo?exercise_id=nope', headers: h(u) })).statusCode).toBe(422);
+  });
+  it('excludes low-confidence reps instead of trusting them', async () => {
+    const u = await makeUser();
+    const w = randomUUID();
+    await app.inject({ method: 'POST', url: '/v1/workouts', headers: h(u, idem()), payload: { id: w, title: 't', started_at: new Date().toISOString() } });
+    const setId = randomUUID();
+    await app.inject({ method: 'POST', url: `/v1/workouts/${w}/sets`, headers: h(u, idem()), payload: { id: setId, exercise_id: ex, set_index: 0, reps: 3, weight: 60, unit: 'kg', source: 'camera', performed_at: new Date().toISOString() } });
+    await pool.query("insert into public.rep_events (id, owner_id, set_id, seq, at_ms, confidence, provenance) values ($1,$2,$3,1,0,0.9,'camera'),($4,$2,$3,2,2000,0.9,'camera'),($5,$2,$3,3,4000,0.2,'camera')", [randomUUID(), u.id, setId, randomUUID(), randomUUID()]);
+    const t = (await app.inject({ method: 'GET', url: `/v1/analytics/tempo?exercise_id=${ex}`, headers: h(u) })).json().data;
+    expect(t.reps).toBe(2);
+    expect(t.flags.join()).toMatch(/excluded/);
+    expect(t.flags.join()).toMatch(/too few/);
+  });
+});
+
 describe('muscle anatomy (F14)', () => {
   it('lists muscles with exercise counts; per-muscle exercises ordered primary first', async () => {
     const u = await makeUser();

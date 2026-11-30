@@ -10,3 +10,4 @@ export type { PlanTemplate, GeneratorInput, GeneratedPlan, PlanExerciseSpec, Exp
 export * from './analytics.js';
 export * from './consistencyAnalysis.js';
 export * from './restCoach.js';
+export * from './tempo.js';

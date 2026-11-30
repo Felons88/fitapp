@@ -61,6 +61,19 @@ describe('meal planning (F34) + food lookup (F31/F32)', () => {
     const ids = r.json().data.plan.meals.map((m: { meal: { id: string } }) => m.meal.id);
     expect(ids).not.toContain('d1');
   });
+  it('honors required_tags and a tighter tolerance honestly', async () => {
+    const u = await makeUser();
+    const tagged = CANDIDATES.map((c) => ({ ...c, tags: [c.id === 's1' ? 'vegetarian' : 'meat'] }));
+    const r = await app.inject({ method: 'POST', url: '/v1/meals/plan', headers: h(u), payload: { targets: { calories: 2000, proteinG: 120, carbsG: 200, fatG: 65 }, candidates: tagged, prefs: { required_tags: ['vegetarian'] } } });
+    expect(r.statusCode).toBe(200);
+    const meals = r.json().data.plan.meals;
+    expect(meals).toHaveLength(1);
+    expect(meals[0].meal.id).toBe('s1');
+    // totals 1870 vs 2000 target: within default 15% but outside a 1% tolerance
+    const tight = await app.inject({ method: 'POST', url: '/v1/meals/plan', headers: h(u), payload: { targets: { calories: 2000, proteinG: 120, carbsG: 200, fatG: 65 }, candidates: CANDIDATES, tolerance: 0.01 } });
+    expect(tight.json().data.plan.within_targets).toBe(false);
+    expect((await app.inject({ method: 'POST', url: '/v1/meals/plan', headers: h(u), payload: { targets: { calories: 2000, proteinG: 120, carbsG: 200, fatG: 65 }, candidates: CANDIDATES, tolerance: 2 } })).statusCode).toBe(422);
+  });
   it('409 without targets and none saved; 422 on bad candidates', async () => {
     const u = await makeUser();
     const r = await app.inject({ method: 'POST', url: '/v1/meals/plan', headers: h(u), payload: { candidates: CANDIDATES } });

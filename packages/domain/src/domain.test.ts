@@ -96,6 +96,26 @@ describe('consistency (F42)', () => {
     const r = consistency({ completedAt: ['2026-03-03T10:00:00Z', '2026-03-05T10:00:00Z'], timeZone: 'UTC', weeklyTarget: 2, today: '2026-03-17T12:00:00Z', weeks: 4 });
     expect(r.streakWeeks).toBe(0);
   });
+  it('returns a clean zero report for empty history', () => {
+    const r = consistency({ completedAt: [], timeZone: 'UTC', weeklyTarget: 2, today: '2026-03-10T12:00:00Z', weeks: 4 });
+    expect(r.streakWeeks).toBe(0);
+    expect(r.weeks).toHaveLength(4);
+    expect(r.weeks.every((w) => w.completedDays === 0 && !w.met && !w.excused)).toBe(true);
+  });
+  it('attributes the same instant to different ISO weeks across timezones', () => {
+    // 2026-03-09T04:00Z is Monday Mar 9 in UTC but Sunday Mar 8 (21:00 PDT) in Los Angeles.
+    const at = ['2026-03-09T04:00:00Z'];
+    const utc = consistency({ completedAt: at, timeZone: 'UTC', weeklyTarget: 1, today: '2026-03-10T12:00:00Z', weeks: 2 });
+    const la = consistency({ completedAt: at, timeZone: 'America/Los_Angeles', weeklyTarget: 1, today: '2026-03-10T12:00:00Z', weeks: 2 });
+    expect(utc.weeks[0]).toMatchObject({ weekStart: '2026-03-09', completedDays: 1 });
+    expect(utc.weeks[1]!.completedDays).toBe(0);
+    expect(la.weeks[0]).toMatchObject({ weekStart: '2026-03-09', completedDays: 0 });
+    expect(la.weeks[1]).toMatchObject({ weekStart: '2026-03-02', completedDays: 1 });
+  });
+  it('counts a current week toward the streak once its target is already met', () => {
+    const r = consistency({ completedAt: ['2026-03-09T12:00:00Z', '2026-03-03T12:00:00Z'], timeZone: 'UTC', weeklyTarget: 1, today: '2026-03-10T12:00:00Z', weeks: 4 });
+    expect(r.streakWeeks).toBe(2); // current week (Mar 9) met + prior week (Mar 2) met
+  });
 });
 
 describe('assessments (F30)', () => {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { consistency, muscleRecoveryMap, progressionSeries, recommendProgression, recommendRest, recoveryWorkout, weeklyVolume, type ConfirmedSet } from '@repsense/domain';
+import { analyzeTempo, consistency, muscleRecoveryMap, progressionSeries, recommendProgression, recommendRest, recoveryWorkout, weeklyVolume, type ConfirmedSet } from '@repsense/domain';
 import { HttpError } from './errors.js';
 import { withUser } from './db.js';
 import type { Ctx } from './routes-extra.js';
@@ -127,6 +127,32 @@ export function registerInsightRoutes({ app, pool, authenticate, wrap, parse }: 
         .then((r) => r.rows.map((x) => ({ exerciseId: x.exercise_id, performedAt: new Date(x.performed_at).toISOString(), reps: x.reps, weight: x.weight === null ? null : Number(x.weight), unit: x.unit }) as ConfirmedSet)));
     return wrap(req, { weeks: weeklyVolume(sets), unit: 'kg' }, 0);
   });
+
+  // F06: rep-cycle tempo from the caller's counted rep_events (camera/voice).
+  // Rep-to-rep cycle time only — no eccentric/concentric phase split is claimed
+  // because the server does not store pose streams. Provisional thresholds.
+  app.get('/v1/analytics/tempo', async (req) => {
+    const userId = await authenticate(req);
+    const q = req.query as { exercise_id?: string };
+    if (!q.exercise_id || !/^[0-9a-f-]{36}$/i.test(q.exercise_id)) throw new HttpError(422, 'validation_failed', 'exercise_id (uuid) is required', [{ field: 'exercise_id', message: 'must be a uuid' }]);
+    const sets = await withUser(pool, userId, (c) =>
+      c.query(
+        `select re.set_id, re.at_ms, re.confidence
+           from public.rep_events re join public.workout_sets ws on ws.id = re.set_id
+          where ws.exercise_id = $1 order by ws.performed_at desc, re.set_id, re.seq limit 20000`,
+        [q.exercise_id],
+      ).then((r) => {
+        const bySet = new Map<string, { atMs: number; confidence: number | null }[]>();
+        for (const row of r.rows) {
+          const reps = bySet.get(row.set_id) ?? [];
+          reps.push({ atMs: Number(row.at_ms), confidence: row.confidence === null ? null : Number(row.confidence) });
+          bySet.set(row.set_id, reps);
+        }
+        return [...bySet.values()].map((reps) => ({ reps }));
+      }));
+    return wrap(req, { exercise_id: q.exercise_id, ...analyzeTempo(sets) }, 0);
+  });
+
   // F14: muscle anatomy map data — distinct muscles + published exercises per muscle.
   app.get('/v1/muscles', async (req) => {
     const userId = await authenticate(req);

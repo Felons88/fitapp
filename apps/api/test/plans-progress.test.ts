@@ -132,4 +132,20 @@ describe('progress analytics', () => {
     const { rows } = await pool.query('select public.estimate_1rm(60, 13) as hi, public.estimate_1rm(60, 0) as zero, public.estimate_1rm(60, 10) as ten');
     expect(rows[0]).toEqual({ hi: null, zero: null, ten: '80.00' });
   });
+
+  it('high-rep sets still set weight/volume records with null e1RM; zero-weight sets make no record', async () => {
+    const u = await makeUser();
+    const w = randomUUID();
+    await app.inject({ method: 'POST', url: '/v1/workouts', headers: h(u, idem()), payload: { id: w, title: 'Edge', started_at: new Date().toISOString() } });
+    const log = (ex: string, i: number, reps: number, weight: number | null) =>
+      app.inject({ method: 'POST', url: `/v1/workouts/${w}/sets`, headers: h(u, idem()), payload: { id: randomUUID(), exercise_id: ex, set_index: i, reps, weight, unit: 'kg', source: 'manual', performed_at: new Date().toISOString() } });
+    expect((await log(squat, 0, 15, 60)).statusCode).toBe(201); // beyond the e1RM rep cap
+    expect((await log(bench, 0, 10, 0)).statusCode).toBe(201);  // logged but unloaded
+    const { data } = (await app.inject({ method: 'GET', url: '/v1/progress', headers: h(u) })).json();
+    const rec = data.records.find((r: { exercise_id: string }) => r.exercise_id === squat);
+    expect(rec.best_weight_kg).toBe(60);
+    expect(rec.best_set_volume_kg).toBe(900);
+    expect(rec.best_e1rm_kg).toBeNull();
+    expect(data.records.some((r: { exercise_id: string }) => r.exercise_id === bench)).toBe(false);
+  });
 });

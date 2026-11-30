@@ -74,13 +74,21 @@ export function registerMealRoutes(ctx: Ctx, deps: { foodLookup?: FoodLookupProv
     }
     if (!targets) throw new HttpError(409, 'conflict', 'Set nutrition targets before requesting a meal plan');
 
+    // Optional day-total tolerance (fraction of target kcal, default 15% in planDay).
+    const tolerance = b.tolerance;
+    if (tolerance !== undefined && (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance <= 0 || tolerance > 0.5)) {
+      return reply.code(422).send({ type: 'about:blank', title: 'invalid_input', status: 422, detail: 'tolerance must be a number in (0, 0.5]' });
+    }
+
     const prefs = (b.prefs ?? {}) as Record<string, unknown>;
     const plan = planDay({
       candidates: candidates as MealCandidate[],
       targets,
+      tolerance,
       prefs: {
         allergens: Array.isArray(prefs.allergens) ? prefs.allergens.map(String) : undefined,
         dislikedTags: Array.isArray(prefs.disliked_tags) ? prefs.disliked_tags.map(String) : undefined,
+        requiredTags: Array.isArray(prefs.required_tags) ? prefs.required_tags.map(String) : undefined,
         dailyBudgetCents: typeof prefs.daily_budget_cents === 'number' ? prefs.daily_budget_cents : undefined,
       },
     });
