@@ -55,6 +55,8 @@ import '../videos/videos_service.dart';
 import '../voice/voice_screen.dart';
 import '../voice/voice_service.dart';
 import '../wearables/wearables_screen.dart';
+import '../routines/routines_screen.dart';
+import '../routines/routines_service.dart';
 import '../wearables/wearables_service.dart';
 import 'achievements_screen.dart';
 import 'progress_service.dart';
@@ -101,6 +103,7 @@ class ProgressScreen extends StatefulWidget {
     this.recovery,
     this.measurements,
     this.wearables,
+    this.routines,
   });
 
   /// Null only when no [RepSenseApi] was wired; renders "not connected".
@@ -169,6 +172,9 @@ class ProgressScreen extends StatefulWidget {
   /// F39 wearables — the API honestly reports the sandbox adapter
   /// (OAuth creds pending, B10); the screen renders that status verbatim.
   final WearablesService? wearables;
+
+  /// F12 routine editor — null in bare test shells.
+  final RoutinesService? routines;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -410,6 +416,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
         builder: (_) => WearablesScreen(service: widget.wearables)));
   }
 
+  void _openRoutines() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => RoutinesScreen(
+            service: widget.routines, catalog: widget.catalog)));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.service == null) {
@@ -571,6 +583,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ]),
           if (widget.social != null || widget.service != null)
             Row(children: [
+              Expanded(
+                child: _NavCard(
+                  icon: Icons.fitness_center,
+                  label: 'Routines',
+                  onTap: _openRoutines,
+                ),
+              ),
+              if (widget.social != null)
+                const SizedBox(width: Rs.s3),
               if (widget.social != null)
                 Expanded(
                   child: _NavCard(

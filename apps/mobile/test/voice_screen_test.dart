@@ -223,7 +223,7 @@ void main() {
     await tester.pumpAndSettle();
     final wire = http.sent.firstWhere(
         (w) => '${w.method} ${w.uri.path}' == 'POST /v1/voice/validate-tool');
-    final body = wire.body as Map<String, dynamic>;
+    final body = wire.body;
     expect(body['tool'], 'log_set');
     expect(body['args']['reps'], 5);
     expect(find.textContaining('confirmation required'), findsOneWidget);

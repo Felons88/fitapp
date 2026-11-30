@@ -549,6 +549,15 @@ void main() {
     Future<void> pumpNutrition(WidgetTester tester) => tester.pumpWidget(
         shell(NutritionScreen(service: NutritionService(api))));
 
+    // ensureVisible parks the button at the list's bottom edge — right where
+    // the extended 'Add food' FAB sits — so nudge the list a little further
+    // before tapping.
+    Future<void> reveal(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.drag(find.byType(ListView), const Offset(0, -140));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('loading -> totals and entries render with estimate badge',
         (tester) async {
       await pumpNutrition(tester);
@@ -558,6 +567,8 @@ void main() {
       expect(find.text('300 kcal'), findsOneWidget);
       expect(find.text(' / 2500 kcal'), findsOneWidget);
       expect(find.text('Water: 500 ml'), findsOneWidget);
+      // The protein card pushed the food log below the lazy list's fold.
+      await tester.scrollUntilVisible(find.text('Oats'), 200);
       expect(find.text('Oats'), findsOneWidget);
       expect(find.text('estimate'), findsWidgets);
     });
@@ -610,6 +621,7 @@ void main() {
       failApi = false;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Oats'), 200);
       expect(find.text('Oats'), findsOneWidget);
     });
 
@@ -660,7 +672,7 @@ void main() {
       await pumpNutrition(tester);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Edit targets'));
+      await reveal(tester, find.text('Edit targets'));
       await tester.tap(find.text('Edit targets'));
       await tester.pumpAndSettle();
 
@@ -698,7 +710,7 @@ void main() {
       await pumpNutrition(tester);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Set targets'));
+      await reveal(tester, find.text('Set targets'));
       await tester.tap(find.text('Set targets'));
       await tester.pumpAndSettle();
 
@@ -724,7 +736,7 @@ void main() {
       await pumpNutrition(tester);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Set targets'));
+      await reveal(tester, find.text('Set targets'));
       await tester.tap(find.text('Set targets'));
       await tester.pumpAndSettle();
 
@@ -739,7 +751,7 @@ void main() {
       await pumpNutrition(tester);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Set targets'));
+      await reveal(tester, find.text('Set targets'));
       await tester.tap(find.text('Set targets'));
       await tester.pumpAndSettle();
 
@@ -755,8 +767,132 @@ void main() {
           (w) => w.method == 'POST' && w.uri.path == '/v1/nutrition/targets');
       expect(post.body['age'], 16);
       // Reason surfaced via snackbar; refetched card shows referral status.
+      // (The protein card also mentions 'professional guidance' — match the
+      // targets card's own phrasing.)
       expect(find.textContaining('estimates for adults only'), findsOneWidget);
-      await tester.ensureVisible(find.textContaining('professional guidance'));
+      await tester.ensureVisible(
+          find.textContaining('registered dietitian should set these'));
+    });
+
+    // ---------- F35 protein progress ----------
+
+    testWidgets(
+        'protein card plots the day total against the targets protein_g',
+        (tester) async {
+      targetsRow = estimateRow(); // protein_g: 160
+      targetsVersion = 3;
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Protein today'));
+      // Day total is 10 g vs the targets row's 160 g (the same '/ 160 g'
+      // also shows in the totals card's target column).
+      expect(find.text(' / 160 g'), findsNWidgets(2));
+      expect(find.text('150 g remaining today.'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator));
+      expect(bar.value, closeTo(10 / 160, 0.001));
+      // The read comes from GET /v1/nutrition/targets, not the day payload.
+      expect(countWires('GET /v1/nutrition/targets'), 1);
+    });
+
+    testWidgets('reached target reports the overage honestly', (tester) async {
+      targetsRow = {...estimateRow(), 'protein_g': 5};
+      targetsVersion = 1;
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Protein today'));
+      expect(find.text('Target reached — 5 g over.'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator));
+      expect(bar.value, 1.0);
+    });
+
+    testWidgets(
+        'no targets renders the honest empty state pointing at the editor',
+        (tester) async {
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Protein today'));
+      expect(
+          find.text(
+              'No targets set — compute your daily targets to track protein progress.'),
+          findsOneWidget);
+      expect(find.text('Set up targets'), findsOneWidget);
+      // The card points at the same targets editor.
+      await tester.tap(find.text('Set up targets'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit nutrition targets'), findsOneWidget);
+    });
+
+    testWidgets(
+        'referral targets show an honest no-estimate protein state',
+        (tester) async {
+      targetsRow = {
+        'status': 'refer_professional',
+        'kcal': null,
+        'protein_g': null,
+        'fat_g': null,
+        'carbs_g': null,
+        'bmr': null,
+        'tdee': null,
+        'method': null,
+      };
+      await pumpNutrition(tester);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Protein today'));
+      expect(
+          find.text(
+              'No protein target — your details point to professional guidance, so no number is estimated.'),
+          findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('failed targets read still shows grams, honestly',
+        (tester) async {
+      // Only the targets call fails — day + hydration stay live, so the card
+      // says "unavailable" while still showing the grams eaten.
+      final flaky = _FakeHttpClient((wire) {
+        if (wire.uri.path == '/auth/v1/token') {
+          return _Reply(200, _tokenBody());
+        }
+        if (wire.uri.host == 'fake.api.test') {
+          return switch ('${wire.method} ${wire.uri.path}') {
+            'GET /v1/nutrition/day' =>
+              _Reply(200, _envelope(_nutritionDay())),
+            'GET /v1/hydration/day' =>
+              _Reply(200, _envelope(_hydrationDay)),
+            'GET /v1/nutrition/targets' => const _Reply(
+                500, {'code': 'boom', 'message': 'targets exploded'}),
+            _ => const _Reply(404, {'code': 'not_found', 'message': 'nope'}),
+          };
+        }
+        return const _Reply(400, {'error_code': 'unexpected', 'msg': 'nope'});
+      });
+      final flakyAuth = AuthClient(
+        baseUrl: 'http://fake.auth.test/auth/v1',
+        store: MemorySessionStore(),
+        clientFactory: () => flaky,
+      );
+      await flakyAuth.signIn('dev@local.test', 'hunter22');
+      final flakyApi = RepSenseApi(
+        baseUrl: 'http://fake.api.test',
+        auth: flakyAuth,
+        clientFactory: () => flaky,
+      );
+      await tester.pumpWidget(
+          shell(NutritionScreen(service: NutritionService(flakyApi))));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Protein today'));
+      expect(find.text('10 g'), findsWidgets);
+      expect(
+          find.text(
+              'Protein target unavailable right now — grams eaten are still shown.'),
+          findsOneWidget);
     });
   });
 

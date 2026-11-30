@@ -67,6 +67,8 @@ import '../features/voice/voice_screen.dart';
 import '../features/voice/voice_service.dart';
 import '../features/wearables/wearables_screen.dart';
 import '../features/wearables/wearables_service.dart';
+import '../features/routines/routines_screen.dart';
+import '../features/routines/routines_service.dart';
 
 /// Canonical bottom navigation (design/01-system.md): Home, Train, Library,
 /// Progress, Profile. The design's third tab is "Explore" â€” here it is the
@@ -134,6 +136,8 @@ GoRouter buildRouter({
   final recovery = api == null ? null : RecoveryService(api);
   final measurements = api == null ? null : MeasurementsService(api, auth: auth);
   final wearables = api == null ? null : WearablesService(api);
+  // F12 routine editor needs AuthClient for PATCH/DELETE (same as JournalService).
+  final routines = api == null ? null : RoutinesService(api, auth: auth);
 
   return GoRouter(
       initialLocation: '/home',
@@ -151,7 +155,7 @@ GoRouter buildRouter({
             StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => HomeScreen(onStartWorkout: () => c.go('/train')))]),
             StatefulShellBranch(routes: [GoRoute(path: '/train', builder: (c, s) => TrainScreen(pendingWorkouts: pendingWorkouts, syncEngine: syncEngine, progression: progression, restCoach: restCoach))]),
             StatefulShellBranch(routes: [GoRoute(path: '/library', builder: (c, s) => LibraryScreen(service: catalog))]),
-            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals, programs: programs, plans: plans, records: records, assessments: assessments, recovery: recovery, measurements: measurements, wearables: wearables))]),
+            StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => ProgressScreen(service: progress, catalog: catalog, history: history, nutrition: nutrition, social: social, photos: photos, calendar: calendar, analytics: analytics, journal: journal, memory: memory, reports: reports, anatomy: anatomy, equipment: equipment, videos: videos, voice: voice, scan: scan, meals: meals, programs: programs, plans: plans, records: records, assessments: assessments, recovery: recovery, measurements: measurements, wearables: wearables, routines: routines))]),
             StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => ProfileScreen(auth: auth, prefs: notifyPrefs))]),
           ],
         ),
@@ -197,6 +201,7 @@ GoRouter buildRouter({
         GoRoute(path: '/recovery', builder: (c, s) => RecoveryScreen(service: recovery)),
         GoRoute(path: '/wearables', builder: (c, s) => WearablesScreen(service: wearables)),
         GoRoute(path: '/measurements', builder: (c, s) => MeasurementsScreen(service: measurements)),
+        GoRoute(path: '/routines', builder: (c, s) => RoutinesScreen(service: routines, catalog: catalog)),
       ],
     );
 }

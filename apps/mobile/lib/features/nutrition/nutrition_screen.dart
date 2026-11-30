@@ -10,6 +10,10 @@
 /// posts the `NutritionInput` contract to `POST /v1/nutrition/targets` — the
 /// server computes the macros (it never accepts them as input), so the
 /// sheet collects the profile inputs and the card shows the server result.
+///
+/// F35: the protein card plots the day's `protein_g` total against the
+/// targets row's `protein_g` — progress bar plus remaining grams, with
+/// honest "no targets"/"unavailable" states that point at the editor.
 library;
 
 import 'package:flutter/material.dart';
@@ -215,6 +219,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
         hydration: _hydration,
         posting: _posting,
         onAddWater: _addWater,
+      ),
+      const SizedBox(height: Rs.s4),
+      _ProteinCard(
+        consumedG: day.totalProteinG,
+        targets: _targets,
+        loadFailed: _targetsFailed,
+        onSetTargets: _openTargets,
       ),
       const SizedBox(height: Rs.s4),
       _TargetsCard(
@@ -587,6 +598,104 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
             child: Text(_saving ? 'Saving…' : 'Save entry'),
           ),
         ),
+      ]),
+    );
+  }
+}
+
+/// F35 — protein progress for the viewed day: [consumedG] (the day totals
+/// already on screen) against the `protein_g` from `GET /v1/nutrition/targets`.
+/// Every state is honest: a failed targets read says "unavailable" but still
+/// shows the grams eaten; no row / referral / a missing protein_g says so
+/// plainly and points at the targets editor — never a fabricated goal.
+class _ProteinCard extends StatelessWidget {
+  const _ProteinCard({
+    required this.consumedG,
+    required this.targets,
+    required this.loadFailed,
+    required this.onSetTargets,
+  });
+
+  /// Summed protein for the viewed day (`/v1/nutrition/day` totals).
+  final double consumedG;
+  final NutritionTargets? targets;
+
+  /// True when `GET /v1/nutrition/targets` failed (not merely absent).
+  final bool loadFailed;
+  final VoidCallback onSetTargets;
+
+  static String _fmt(double v) =>
+      v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = targets;
+    final targetG = (t != null && t.isEstimate) ? t.proteinG : null;
+    return RsCard(
+      semanticLabel: 'Protein progress',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.egg_alt_outlined, color: Rs.lime, size: 20),
+          const SizedBox(width: Rs.s2),
+          const Expanded(
+            child: Text('Protein today',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          Text('${_fmt(consumedG)} g',
+              style: const TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w800)),
+          if (targetG != null)
+            Text(' / $targetG g',
+                style: const TextStyle(color: Rs.textSecondary)),
+        ]),
+        const SizedBox(height: Rs.s2),
+        if (loadFailed)
+          const Text(
+              'Protein target unavailable right now — grams eaten are still shown.',
+              style: TextStyle(color: Rs.textSecondary, fontSize: 13))
+        else if (t == null)
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text(
+                'No targets set — compute your daily targets to track protein progress.',
+                style: TextStyle(color: Rs.textSecondary, fontSize: 13)),
+            const SizedBox(height: Rs.s2),
+            Semantics(
+              label: 'Set targets to track protein',
+              button: true,
+              child: FilledButton.tonal(
+                onPressed: onSetTargets,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(Rs.minTarget, Rs.minTarget),
+                ),
+                child: const Text('Set up targets'),
+              ),
+            ),
+          ])
+        else if (!t.isEstimate)
+          const Text(
+              'No protein target — your details point to professional guidance, so no number is estimated.',
+              style: TextStyle(color: Rs.textSecondary, fontSize: 13))
+        else if (targetG == null)
+          const Text('Targets saved without a protein goal.',
+              style: TextStyle(color: Rs.textSecondary, fontSize: 13))
+        else ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Rs.rSm),
+            child: LinearProgressIndicator(
+              value: (consumedG / targetG).clamp(0.0, 1.0).toDouble(),
+              minHeight: 8,
+              backgroundColor: Rs.surfaceLow,
+              valueColor: const AlwaysStoppedAnimation(Rs.lime),
+            ),
+          ),
+          const SizedBox(height: Rs.s2),
+          Text(
+            consumedG >= targetG
+                ? 'Target reached — ${_fmt(consumedG - targetG)} g over.'
+                : '${_fmt(targetG - consumedG)} g remaining today.',
+            style: const TextStyle(color: Rs.textSecondary, fontSize: 13),
+          ),
+        ],
       ]),
     );
   }
